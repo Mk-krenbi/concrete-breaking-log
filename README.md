@@ -4,6 +4,8 @@ A single-page web app for logging concrete cube breaking tests: one table per te
 
 - No build step and no server: `index.html` is the whole app.
 - Data is saved in the browser (localStorage) on the device you use.
+- Fixed Type column (Cylinders, Cubes, Soil, Aggregate, Steel, Asphalt).
+- Columns you add appear in every date table.
 - Each column has an Excel show/hide toggle.
 - The mixing plant list can be edited from the page.
 

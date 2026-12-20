@@ -52,8 +52,9 @@ td input,td select{width:100%;min-height:40px;border:1px solid transparent;borde
 td input:hover,td select:hover{border-color:var(--rule)}
 td input:focus,td select:focus{border-color:var(--teal);background:var(--fld)}
 td.n{width:42px;text-align:center;color:var(--mut);font-size:14px}
-.c-cnt{width:80px}.c-load{width:100px}.c-cust{min-width:170px}.c-age{width:96px}.c-str{width:100px}.c-plant{width:150px}.c-samp{width:160px}
+.c-cnt{width:80px}.c-type{width:130px}.c-load{width:100px}.c-cust{min-width:170px}.c-age{width:96px}.c-str{width:100px}.c-plant{width:150px}.c-samp{width:160px}
 input.auto{color:var(--mut);font-style:italic}
+@media(min-width:601px){td select{min-width:120px}td [data-k=plant],td [data-k=type]{min-width:140px}td input[type=date]{min-width:150px}td [data-k=cust]{min-width:150px}td [data-k=ref]{min-width:90px}td [data-k=str],td [data-k=load]{min-width:80px}td [data-k=count]{min-width:64px}td input[data-x]{min-width:110px}}
 th .eye{display:block;min-height:30px;padding:0 8px;margin-bottom:4px;font-size:12px;border-radius:99px;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.14);color:#fff}
 th .eye.is-off{background:transparent;border-style:dashed;opacity:.9}
 th.off{background:light-dark(#7c8b8f,#2b3a3e)}th.off .lab,th.off small{text-decoration:line-through}
@@ -140,8 +141,36 @@ let hidden = {};            // base column key -> true when left out of Excel
 let db = null, dbReady = false;
 const dirty = new Set();   // day ids with unsent edits
 let saveTimer = null;
+let gcols = [];            // extra columns shared by every date table: [{id,name,hide}]
+const TYPES = ["Cylinders","Cubes","Soil","Aggregate","Steel","Asphalt"];
 
-const newRow = day => ({ id: uid(), count: "", age: 28, str: "", ref: "", load: "", plant: "", samp: day ? minusDays(day.date, 28) : "", sampAuto: true, cust: "", x: {} });
+/* Older saves kept extra columns per table. Lift them into the shared list
+   (same name = same column) and turn a column named "Type" into the fixed Type field. */
+function migrate(){
+  let changed = false;
+  for (const d of days){
+    if (!Array.isArray(d.cols) || !d.cols.length) continue;
+    for (const c of d.cols){
+      const nm = String(c.name || "").trim();
+      if (nm.toLowerCase() === "type" || nm === "النوع"){
+        d.rows.forEach(r => { const v = r.x?.[c.id]; if (v != null && String(v).trim() !== ""){ if (!r.type){ const m = TYPES.find(t => t.toLowerCase() === String(v).trim().toLowerCase()); r.type = m || String(v).trim(); } } if (r.x) delete r.x[c.id]; });
+        continue;
+      }
+      let g = gcols.find(g => g.id === c.id) || gcols.find(g => String(g.name || "").trim().toLowerCase() === nm.toLowerCase() && nm);
+      if (!g){ g = { id: c.id, name: c.name || "", hide: !!c.hide }; gcols.push(g); }
+      if (g.id !== c.id) d.rows.forEach(r => { if (r.x && c.id in r.x){ if (!r.x[g.id]) r.x[g.id] = r.x[c.id]; delete r.x[c.id]; } });
+    }
+    d.cols = []; dirty.add(d.id); changed = true;
+  }
+  if (changed){ saveCols(); saveLocal(); }
+  return changed;
+}
+function saveCols(){
+  try { localStorage.setItem(LS + ".cols", JSON.stringify(gcols)); } catch(e){}
+  clearTimeout(saveCols._t); saveCols._t = setTimeout(() => { if (db && dbReady) db.doc("meta/cols").set({ list: gcols }).catch(() => {}); }, 600);
+}
+
+const newRow = day => ({ id: uid(), count: "", age: 28, str: "", ref: "", load: "", type: "", plant: "", samp: day ? minusDays(day.date, 28) : "", sampAuto: true, cust: "", x: {} });
 const getDay = id => days.find(d => d.id === id);
 
 function toast(m){ const t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2800); }
@@ -168,10 +197,11 @@ async function flush(){
 }
 addEventListener("pagehide", flush);
 
-function pushUndo(desc){ undoStack.push({ days: JSON.parse(JSON.stringify(days)), desc }); if (undoStack.length > 60) undoStack.shift(); $("bUndo").disabled = false; }
+function pushUndo(desc){ undoStack.push({ days: JSON.parse(JSON.stringify(days)), gcols: JSON.parse(JSON.stringify(gcols)), desc }); if (undoStack.length > 60) undoStack.shift(); $("bUndo").disabled = false; }
 function undo(){
   const u = undoStack.pop(); if (!u) return;
   const before = new Set(days.map(d => d.id));
+  if (u.gcols && JSON.stringify(u.gcols) !== JSON.stringify(gcols)){ gcols = u.gcols; saveCols(); }
   days = u.days; days.forEach(d => { dirty.add(d.id); before.delete(d.id); }); before.forEach(id => dirty.add(id));
   render(); touch(); $("bUndo").disabled = !undoStack.length; toast("تم التراجع: " + u.desc);
 }
@@ -187,6 +217,7 @@ const BASECOLS = [
   { k: "load", ar: "الحمولة", en: "Load (kN)", cls: "c-load", w: 12 },
   { k: "cust", ar: "الزبون", en: "Customer", cls: "c-cust", w: 26 },
   { k: "count", ar: "عدد العينات", en: "Samples", cls: "c-cnt", w: 10 },
+  { k: "type", ar: "النوع", en: "Type", cls: "c-type", w: 13 },
 ];
 function cellHTML(k, r){
   if (k === "samp") return `<input data-k="samp" type="date" value="${esc(r.samp)}" class="${r.sampAuto ? "auto" : ""}" title="يُحسب تلقائياً = تاريخ الكسر − العمر" aria-label="تاريخ أخذ العينة">`;
@@ -195,6 +226,7 @@ function cellHTML(k, r){
   if (k === "str") return `<input data-k="str" list="dlStr" value="${esc(r.str)}" placeholder="C30" aria-label="القوة">`;
   if (k === "load") return `<input data-k="load" inputmode="decimal" value="${esc(r.load)}" aria-label="الحمولة">`;
   if (k === "cust") return `<input data-k="cust" list="dlCust" value="${esc(r.cust)}" placeholder="اسم الزبون" aria-label="الزبون">`;
+  if (k === "type"){ const L = TYPES.slice(); if (r.type && !L.includes(r.type)) L.unshift(r.type); return `<select data-k="type" aria-label="النوع"><option value=""${!r.type ? " selected" : ""}>— اختر —</option>${L.map(t => `<option value="${esc(t)}"${r.type === t ? " selected" : ""}>${esc(t)}</option>`).join("")}</select>`; }
   if (k === "count") return `<input data-k="count" type="number" inputmode="numeric" min="0" value="${esc(r.count)}" aria-label="عدد العينات">`;
   return `<input data-k="${k}" value="${esc(r[k])}" aria-label="${k}">`;
 }
@@ -203,7 +235,7 @@ function rowHTML(day, r, i){
   return `<tr data-r="${r.id}">
     <td class="n">${i+1}</td>
     ${BASECOLS.map(c => `<td class="${isOff(c.k) ? "off" : ""}">${cellHTML(c.k, r)}</td>`).join("")}
-    ${day.cols.map(c => `<td class="${c.hide ? "off" : ""}"><input data-x="${c.id}" value="${esc(r.x?.[c.id])}" aria-label="${esc(c.name)}"></td>`).join("")}
+    ${gcols.map(c => `<td class="${c.hide ? "off" : ""}"><input data-x="${c.id}" value="${esc(r.x?.[c.id])}" aria-label="${esc(c.name)}"></td>`).join("")}
     <td class="acts"><button class="ghost" data-a="dup" title="تكرار السطر" aria-label="تكرار السطر">⧉</button><button class="ghost del" data-a="delrow" title="حذف السطر" aria-label="حذف السطر">✕</button></td>
   </tr>`;
 }
@@ -224,12 +256,12 @@ function dayHTML(d){
       <span class="sp"></span>
       <button class="ghost del" data-a="delday">حذف الجدول</button>
     </div>
-    <div class="colhm"><span class="note">في Excel:</span>${BASECOLS.map(c => `<span class="${isOff(c.k) ? "off" : ""}">${c.ar}${eyeBtn(isOff(c.k), `data-a="eye" data-k="${c.k}"`, c.ar)}</span>`).join("")}${d.cols.map(c => `<span class="${c.hide ? "off" : ""}">${esc(c.name)}${eyeBtn(c.hide, `data-a="eyec" data-c="${c.id}"`, c.name)}<button class="x" data-a="delcol" data-c="${c.id}" aria-label="حذف العمود">✕</button></span>`).join("")}</div>
+    <div class="colhm"><span class="note">في Excel:</span>${BASECOLS.map(c => `<span class="${isOff(c.k) ? "off" : ""}">${c.ar}${eyeBtn(isOff(c.k), `data-a="eye" data-k="${c.k}"`, c.ar)}</span>`).join("")}${gcols.map(c => `<span class="${c.hide ? "off" : ""}">${esc(c.name)}${eyeBtn(c.hide, `data-a="eyec" data-c="${c.id}"`, c.name)}<button class="x" data-a="delcol" data-c="${c.id}" aria-label="حذف العمود">✕</button></span>`).join("")}</div>
     <div class="scroll"><table class="stack">
       <thead><tr>
         <th><span class="lab">#</span></th>
         ${BASECOLS.map(c => `<th class="${c.cls || ""}${isOff(c.k) ? " off" : ""}">${eyeBtn(isOff(c.k), `data-a="eye" data-k="${c.k}"`, c.ar)}<span class="lab">${c.ar}</span>${c.en !== c.ar ? `<small>${c.en}</small>` : ""}</th>`).join("")}
-        ${d.cols.map(c => `<th class="${c.hide ? "off" : ""}">${eyeBtn(c.hide, `data-a="eyec" data-c="${c.id}"`, c.name)}<div class="colh"><input data-col="${c.id}" value="${esc(c.name)}" aria-label="اسم العمود"><button data-a="delcol" data-c="${c.id}" title="حذف العمود" aria-label="حذف العمود">✕</button></div></th>`).join("")}
+        ${gcols.map(c => `<th class="${c.hide ? "off" : ""}">${eyeBtn(c.hide, `data-a="eyec" data-c="${c.id}"`, c.name)}<div class="colh"><input data-col="${c.id}" value="${esc(c.name)}" aria-label="اسم العمود"><button data-a="delcol" data-c="${c.id}" title="حذف العمود" aria-label="حذف العمود">✕</button></div></th>`).join("")}
         <th></th>
       </tr></thead>
       <tbody>${d.rows.map((r, i) => rowHTML(d, r, i)).join("")}</tbody>
@@ -250,7 +282,7 @@ function renderStats(){
 function render(){
   sortDays();
   const q = $("q").value.trim().toLowerCase();
-  const shown = q ? days.filter(d => d.date.includes(q) || dmy(d.date).includes(q) || d.rows.some(r => [r.cust, r.ref, r.plant, r.str, r.load, ...Object.values(r.x || {})].join(" ").toLowerCase().includes(q))) : days;
+  const shown = q ? days.filter(d => d.date.includes(q) || dmy(d.date).includes(q) || d.rows.some(r => [r.cust, r.ref, r.plant, r.str, r.load, r.type, ...Object.values(r.x || {})].join(" ").toLowerCase().includes(q))) : days;
   $("main").innerHTML = shown.length ? shown.map(dayHTML).join("") :
     (q ? `<div class="empty"><h2>لا نتائج</h2>لا يوجد ما يطابق «${esc(q)}».</div>` : `<div class="empty"><h2>لا توجد جداول بعد</h2>اضغط «+ تاريخ جديد» لبدء جدول كسر اليوم.</div>`);
   renderStats();
@@ -290,12 +322,12 @@ $("main").addEventListener("click", e => {
   const tr = b.closest("tr[data-r]"), ri = tr ? d.rows.findIndex(r => r.id === tr.dataset.r) : -1;
   const a = b.dataset.a;
   if (a === "eye"){ hidden[b.dataset.k] = !hidden[b.dataset.k]; if (!hidden[b.dataset.k]) delete hidden[b.dataset.k]; render(); saveHidden(); restoreFocus(d.id, `[data-a=eye][data-k="${b.dataset.k}"]`); toast(hidden[b.dataset.k] ? "هذا العمود لن يظهر في Excel" : "هذا العمود سيظهر في Excel"); return; }
-  if (a === "eyec"){ const c = d.cols.find(c => c.id === b.dataset.c); if (!c) return; c.hide = !c.hide; render(); touch(d.id); restoreFocus(d.id, `[data-a=eyec][data-c="${c.id}"]`); toast(c.hide ? "هذا العمود لن يظهر في Excel" : "هذا العمود سيظهر في Excel"); return; }
+  if (a === "eyec"){ const c = gcols.find(c => c.id === b.dataset.c); if (!c) return; c.hide = !c.hide; render(); saveCols(); restoreFocus(d.id, `[data-a=eyec][data-c="${c.id}"]`); toast(c.hide ? "هذا العمود لن يظهر في Excel" : "هذا العمود سيظهر في Excel"); return; }
   if (a === "addrow"){ pushUndo("إضافة سطر"); const last = d.rows[d.rows.length-1]; const r = newRow(d); if (last){ r.age = last.age; r.samp = last.sampAuto ? minusDays(d.date, r.age) : last.samp; r.sampAuto = last.sampAuto; } d.rows.push(r); render(); touch(d.id); focusLast(d.id); }
   else if (a === "dup" && ri > -1){ pushUndo("تكرار سطر"); const c = JSON.parse(JSON.stringify(d.rows[ri])); c.id = uid(); d.rows.splice(ri+1, 0, c); render(); touch(d.id); }
   else if (a === "delrow" && ri > -1){ pushUndo("حذف سطر"); d.rows.splice(ri, 1); render(); touch(d.id); toast("حُذف السطر — يمكنك التراجع"); }
-  else if (a === "addcol"){ pushUndo("إضافة عمود"); const c = { id: uid(), name: "عمود " + (d.cols.length + 1) }; d.cols.push(c); render(); touch(d.id); const inp = document.querySelector(`section[data-d="${d.id}"] input[data-col="${c.id}"]`); if (inp){ inp.focus(); inp.select(); } }
-  else if (a === "delcol"){ const ci = d.cols.findIndex(c => c.id === b.dataset.c); if (ci < 0) return; twoStep(b, "تأكيد؟", () => { pushUndo("حذف عمود"); const id = d.cols[ci].id; d.cols.splice(ci, 1); d.rows.forEach(r => { if (r.x) delete r.x[id]; }); render(); touch(d.id); }); }
+  else if (a === "addcol"){ pushUndo("إضافة عمود"); const c = { id: uid(), name: "عمود " + (gcols.length + 1), hide: false }; gcols.push(c); render(); saveCols(); const inp = document.querySelector(`section[data-d="${d.id}"] input[data-col="${c.id}"]`); if (inp){ inp.focus(); inp.select(); } }
+  else if (a === "delcol"){ const ci = gcols.findIndex(c => c.id === b.dataset.c); if (ci < 0) return; twoStep(b, "تأكيد؟", () => { pushUndo("حذف عمود"); const id = gcols[ci].id; gcols.splice(ci, 1); days.forEach(x => { let ch = false; x.rows.forEach(r => { if (r.x && id in r.x){ delete r.x[id]; ch = true; } }); if (ch) dirty.add(x.id); }); render(); saveCols(); touch(); toast("حُذف العمود من كل الجداول — يمكنك التراجع"); }); }
   else if (a === "delday"){ twoStep(b, "اضغط مرة أخرى للحذف", () => { pushUndo("حذف جدول " + d.date); days = days.filter(x => x !== d); dirty.add(d.id); render(); touch(); toast("حُذف الجدول — يمكنك التراجع"); }); }
 });
 
@@ -314,7 +346,7 @@ $("main").addEventListener("change", e => {
 });
 $("main").addEventListener("input", e => {
   const el = e.target, sec = el.closest("section[data-d]"), d = getDay(sec?.dataset.d); if (!d) return;
-  if (el.dataset.col){ const c = d.cols.find(c => c.id === el.dataset.col); if (c){ c.name = el.value; touch(d.id); } return; }
+  if (el.dataset.col){ const c = gcols.find(c => c.id === el.dataset.col); if (c){ c.name = el.value; saveCols(); document.querySelectorAll(`input[data-col="${c.id}"]`).forEach(i => { if (i !== el) i.value = el.value; }); } return; }
   const tr = el.closest("tr[data-r]"); if (!tr) return;
   const r = d.rows.find(r => r.id === tr.dataset.r); if (!r) return;
   if (el.dataset.x){ r.x = r.x || {}; r.x[el.dataset.x] = el.value; touch(d.id); return; }
@@ -409,7 +441,7 @@ function buildXlsx(){
   const cntVis = !hidden.count, cntAt = 1 + vis.findIndex(c => c.k === "count");
 
   // Sheet 1: one block per date
-  const colsOf = d => d.cols.filter(c => !c.hide);
+  const colsOf = () => gcols.filter(c => !c.hide);
   const maxCols = Math.max(2, 1 + vis.length + Math.max(0, ...sorted.map(d => colsOf(d).length)));
   const rows = [], merges = []; let R = 1;
   rows.push(`<row r="1" ht="30" customHeight="1">${C("A1", S.title, "Concrete Cube Breaking Log")}${Array.from({ length: maxCols - 1 }, (_, i) => C(colL(i + 1) + "1", S.title, null)).join("")}</row>`); merges.push(`A1:${colL(maxCols - 1)}1`);
@@ -477,6 +509,8 @@ $("bXlsx").addEventListener("click", async () => {
 function start(hot){
   days = Array.isArray(hot?.days) ? hot.days : loadLocal();
   try { hidden = JSON.parse(localStorage.getItem(LS + ".hidden") || "{}") || {}; } catch(e){ hidden = {}; }
+  try { const gc = JSON.parse(localStorage.getItem(LS + ".cols") || "null"); if (Array.isArray(gc)) gcols = gc.filter(c => c && typeof c.id === "string").map(c => ({ id: c.id, name: String(c.name ?? ""), hide: !!c.hide })); } catch(e){}
+  migrate();
   try { const pl = JSON.parse(localStorage.getItem(LS + ".plants") || "null"); if (Array.isArray(pl)) plants = pl.filter(x => typeof x === "string"); } catch(e){}
   render();
   connectDb();
@@ -485,6 +519,7 @@ async function connectDb(){
   if (!window.claude) return;
   db = await window.claude.use("db").catch(() => null);
   if (!db){ $("saveNote").textContent = "يُحفظ ما تكتبه على هذا الجهاز فقط."; return; }
+  db.doc("meta/cols").onSnapshot(s => { if (s.metadata?.fromCache) return; if (s.exists){ const l = s.data().list; if (Array.isArray(l)){ const merged = l.map(c => ({ id: String(c.id), name: String(c.name ?? ""), hide: !!c.hide })); gcols.forEach(c => { if (!merged.some(m => m.id === c.id)) merged.push(c); }); if (JSON.stringify(merged) !== JSON.stringify(gcols)){ gcols = merged; try { localStorage.setItem(LS + ".cols", JSON.stringify(gcols)); } catch(e){} if (!document.activeElement?.closest?.("section[data-d]")) render(); } } } else if (gcols.length) saveCols(); }, () => {});
   db.doc("meta/plants").onSnapshot(s => { if (s.metadata?.fromCache) return; if (s.exists){ const l = s.data().list; if (Array.isArray(l) && JSON.stringify(l) !== JSON.stringify(plants)){ plants = l.filter(x => typeof x === "string"); try { localStorage.setItem(LS + ".plants", JSON.stringify(plants)); } catch(e){} if (!$("pd").hidden) drawPlantList(); if (!document.activeElement?.closest?.("section[data-d]")) render(); } } else if (JSON.stringify(plants) !== JSON.stringify(DEFAULT_PLANTS)) savePlants(); }, () => {});
   db.doc("meta/settings").onSnapshot(s => { if (s.metadata?.fromCache) return; if (s.exists){ const h = s.data().hidden; if (h && typeof h === "object" && JSON.stringify(h) !== JSON.stringify(hidden)){ hidden = { ...h }; try { localStorage.setItem(LS + ".hidden", JSON.stringify(hidden)); } catch(e){} if (!document.activeElement?.closest?.("section[data-d]")) render(); } } else if (Object.keys(hidden).length) saveHidden(); }, () => {});
   db.collection("days").onSnapshot(snap => {
@@ -495,6 +530,7 @@ async function connectDb(){
       const rid = new Set(remote.map(r => r.id));
       const localOnly = days.filter(d => !rid.has(d.id));
       days = [...remote.map(r => dirty.has(r.id) ? (getDay(r.id) || r) : r), ...localOnly];
+      migrate();
       localOnly.forEach(d => dirty.add(d.id));
       render(); saveLocal(); flush();
       $("saveNote").textContent = "يُحفظ كل ما تكتبه تلقائياً في حسابك، ويظهر على أي جهاز تفتح منه الصفحة.";
@@ -508,6 +544,7 @@ async function connectDb(){
       if (!cur){ days.push(r); changed = true; }
       else if (JSON.stringify(cur) !== JSON.stringify(r)){ Object.assign(cur, r); changed = true; }
     }
+    if (migrate()) changed = true;
     if (changed){ render(); saveLocal(); }
   }, () => { $("saveNote").textContent = "يُحفظ ما تكتبه على هذا الجهاز."; });
 }
