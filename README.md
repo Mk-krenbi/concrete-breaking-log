@@ -1,0 +1,12 @@
+# Concrete cube breaking log
+
+A single-page web app for logging concrete cube breaking tests: one table per test date, with sampling date, due age (7 or 28 days), REF, mixing plant, strength, load, customer and any extra columns you add. One button exports everything to Excel (.xlsx).
+
+- No build step and no server: `index.html` is the whole app.
+- Data is saved in the browser (localStorage) on the device you use.
+- Each column has an Excel show/hide toggle.
+- The mixing plant list can be edited from the page.
+
+## Deploy on Vercel
+
+Import this repository in Vercel ("Add New → Project"), keep the framework preset as **Other**, and deploy. No build command or output directory is needed.

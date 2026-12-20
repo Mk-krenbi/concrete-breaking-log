@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سجل كسر عينات الخرسانة</title>
+<meta name="claude:search" content="A concrete cube breaking log: one table per test date listing how many samples were crushed, at 7 or 28 days, their strength class, REF, the batching plant and the customer. Rows and extra columns can be added under each date, and the whole log exports to an Excel workbook. Arabic, right-to-left, white page with deep teal headers, like a lab register.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e6ecec);--mut:light-dark(#5b6670,#93a3a6);--teal:light-dark(#0b5d63,#3fa7ae);--tealbg:light-dark(#0b5d63,#0f3c40);--soft:light-dark(#eef5f5,#132225);--rule:light-dark(#d6dde0,#26363a);--card:light-dark(#ffffff,#111b1d);--red:light-dark(#b3261e,#f08a80);--fld:light-dark(#ffffff,#0b1214)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip}
+.scroll{overflow-x:auto}
+header{background:var(--tealbg);color:#fff;padding:20px 16px 18px}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:16px}
+header .wrap{padding:0;display:flex;flex-wrap:wrap;gap:14px 24px;align-items:end;justify-content:space-between}
+h1{font:700 clamp(28px,4.5vw,44px)/1.05 "IBM Plex Sans Arabic",Inter,sans-serif;margin:0}
+header p{margin:6px 0 0;opacity:.85;font-size:15px}
+.stats{display:flex;gap:22px;flex-wrap:wrap}
+.stat b{display:block;font:700 30px/1 Inter,sans-serif}
+.stat span{font-size:13px;opacity:.85}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule)}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-block:10px}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--rule);background:var(--card);cursor:pointer;font-weight:600;white-space:nowrap}
+button:hover{border-color:var(--teal)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--teal);outline-offset:1px}
+button.pri{background:var(--teal);border-color:var(--teal);color:#fff}
+button.xl{background:#1d6f42;border-color:#1d6f42;color:#fff}
+button:disabled{opacity:.45;cursor:default}
+button.ghost{border-color:transparent;background:transparent;color:var(--mut)}
+button.del{color:var(--red)}
+button.arm{background:var(--red);color:#fff;border-color:var(--red)}
+.sp{flex:1}
+#q{min-height:44px;border:1px solid var(--rule);border-radius:8px;padding:0 12px;background:var(--fld);width:min(260px,100%)}
+main{padding-block:20px 60px}
+.day{border:1px solid var(--rule);border-radius:12px;margin-bottom:22px;background:var(--card);overflow:hidden}
+.dh{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px 14px;background:var(--soft);border-bottom:1px solid var(--rule)}
+.dh label{font-weight:700;color:var(--teal);font-family:Inter,sans-serif;letter-spacing:.02em}
+.dh input[type=date]{min-height:44px;border:1px solid var(--rule);border-radius:8px;padding:0 10px;background:var(--fld);font-weight:700;font-size:18px}
+.dname{font-size:15px;color:var(--mut)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{font-size:13px;background:var(--card);border:1px solid var(--rule);border-radius:99px;padding:3px 10px}
+.chip b{color:var(--teal)}
+table{border-collapse:collapse;width:100%}
+th{background:var(--tealbg);color:#fff;font-weight:600;font-size:14px;text-align:start;padding:8px 6px;white-space:nowrap}
+th small{display:block;font-weight:400;opacity:.8;font-size:12px}
+td{border-bottom:1px solid var(--rule);padding:4px;vertical-align:middle}
+td input,td select{width:100%;min-height:40px;border:1px solid transparent;border-radius:6px;padding:0 8px;background:transparent}
+td input:hover,td select:hover{border-color:var(--rule)}
+td input:focus,td select:focus{border-color:var(--teal);background:var(--fld)}
+td.n{width:42px;text-align:center;color:var(--mut);font-size:14px}
+.c-cnt{width:80px}.c-load{width:100px}.c-cust{min-width:170px}.c-age{width:96px}.c-str{width:100px}.c-plant{width:150px}.c-samp{width:160px}
+input.auto{color:var(--mut);font-style:italic}
+th .eye{display:block;min-height:30px;padding:0 8px;margin-bottom:4px;font-size:12px;border-radius:99px;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.14);color:#fff}
+th .eye.is-off{background:transparent;border-style:dashed;opacity:.9}
+th.off{background:light-dark(#7c8b8f,#2b3a3e)}th.off .lab,th.off small{text-decoration:line-through}
+td.off{background:repeating-linear-gradient(135deg,transparent 0 8px,light-dark(#f1f3f4,#162124) 8px 16px)}
+.colhm .eye{min-height:30px;padding:0 8px;font-size:12px;border-radius:99px;margin-inline-start:6px;border:1px solid var(--teal);color:var(--teal);background:transparent}
+.colhm .eye.is-off{border-style:dashed;color:var(--mut);border-color:var(--mut)}
+.colhm span.off{color:var(--mut);border-style:dashed}.colhm span.note{border:0;padding-inline:0}
+.colh{display:flex;align-items:center;gap:4px}
+.colh input{background:transparent;border:1px dashed rgba(255,255,255,.4);color:#fff;font-weight:600;min-height:34px;border-radius:6px;padding:0 6px;width:120px;font-size:14px}
+.colh button{min-height:34px;padding:0 8px;background:transparent;border:0;color:#fff;opacity:.8}
+.foot{display:flex;flex-wrap:wrap;gap:8px;padding:10px 12px}
+.acts{white-space:nowrap;width:1%}
+.acts button{min-height:40px;padding:0 10px}
+.empty{text-align:center;padding:60px 16px;color:var(--mut)}
+.empty h2{color:var(--ink);font-size:24px;margin:0 0 8px}
+.note{font-size:13px;color:var(--mut)}
+#pd{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:grid;place-items:center;padding:16px}
+#pd[hidden]{display:none}
+.pbox{background:var(--card);color:var(--ink);border-radius:14px;padding:20px;width:min(440px,100%);max-height:90vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.pbox h2{margin:0 0 4px;font-size:22px}
+.prow{display:flex;gap:8px;margin-top:12px}.prow.end{justify-content:flex-end}
+#pName{flex:1;min-height:44px;border:1px solid var(--rule);border-radius:8px;padding:0 12px;background:var(--fld)}
+#pList{list-style:none;margin:14px 0 0;padding:0;border-top:1px solid var(--rule)}
+#pList li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 2px;border-bottom:1px solid var(--rule)}
+#pList li.fix{color:var(--mut)}
+#toast{position:fixed;inset-inline:0;bottom:18px;margin:auto;width:max-content;max-width:90vw;background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;opacity:0;transform:translateY(10px);transition:.2s;pointer-events:none;z-index:9}
+#toast.show{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+.colhm{display:none}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:2px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 6px;padding-inline-start:8em;text-align:start;width:auto}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600;color:var(--teal);padding-top:8px}.stack td:empty{display:none}.stack td.n{padding-inline-start:6px;text-align:start;font-weight:700}.stack td.n::before{display:none}.colhm{display:flex}}
+.colhm{flex-wrap:wrap;gap:6px;padding:8px 12px;border-bottom:1px solid var(--rule)}
+.colhm span{font-size:13px;border:1px solid var(--rule);border-radius:99px;padding:2px 4px 2px 10px;display:inline-flex;align-items:center;gap:2px}
+.colhm button.x{min-height:30px;padding:0 6px;border:0;background:transparent;color:var(--red)}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest('table').rows[0].cells[i];c.dataset.l=h?(h.querySelector('.lab')?.textContent||h.querySelector('input')?.value||'').trim():''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header><div class="wrap">
+  <div><h1>سجل كسر عينات الخرسانة</h1><p>Concrete cube breaking log · جدول لكل تاريخ كسر</p></div>
+  <div class="stats" id="stats"></div>
+</div></header>
+<div class="bar"><div class="wrap">
+  <button class="xl" id="bXlsx">تحويل إلى Excel</button>
+  <button class="pri" id="bAdd">+ تاريخ جديد</button>
+  <button id="bUndo" disabled>↶ تراجع</button>
+  <button id="bPlants">المجابل</button>
+  <span class="sp"></span>
+  <input id="q" type="search" placeholder="بحث: زبون، REF، مجبل…" aria-label="بحث">
+</div></div>
+<main class="wrap" id="main"></main>
+<p class="wrap note" id="saveNote">يُحفظ كل ما تكتبه تلقائياً.</p>
+<datalist id="dlStr"><option>C20</option><option>C25</option><option>C30</option><option>C35</option><option>C40</option><option>C45</option><option>C50</option></datalist>
+<datalist id="dlCust"></datalist>
+<div id="pd" hidden><div class="pbox" role="dialog" aria-modal="true" aria-labelledby="pdT">
+  <h2 id="pdT">قائمة المجابل</h2>
+  <p class="note">أضف اسم مجبل جديد ليظهر في القائمة في كل الجداول. «Unknown» موجود دائماً.</p>
+  <form id="pForm" class="prow"><input id="pName" placeholder="اسم المجبل الجديد" aria-label="اسم المجبل الجديد" autocomplete="off"><button class="pri" type="submit">إضافة</button></form>
+  <ul id="pList"></ul>
+  <div class="prow end"><button id="pClose" type="button">إغلاق</button></div>
+</div></div>
+<div id="toast" role="status"></div>
+<script>
+{
+const DEFAULT_PLANTS = ["Darwich","STC","CEMENTA","TRANSBITON"];
+let plants = DEFAULT_PLANTS.slice();   // user's list; "Unknown" is always added last
+const plantList = () => [...plants, "Unknown"];
+const AGES = [7,28];
+const LS = "concreteBreakLog.v1";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+const pad = n => String(n).padStart(2, "0");
+const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+const parseD = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ""); return m ? new Date(+m[1], m[2]-1, +m[3]) : null; };
+const fmtD = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const minusDays = (s, n) => { const d = parseD(s); if (!d) return ""; d.setDate(d.getDate() - n); return fmtD(d); };
+const dmy = s => { const d = parseD(s); return d ? `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}` : ""; };
+const DAYS_AR = ["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+const DAYS_EN = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+
+let days = [];             // [{id,date,cols:[{id,name}],rows:[{id,count,age,str,ref,plant,samp,sampAuto,cust,x:{}}]}]
+let undoStack = [];
+let hidden = {};            // base column key -> true when left out of Excel
+let db = null, dbReady = false;
+const dirty = new Set();   // day ids with unsent edits
+let saveTimer = null;
+
+const newRow = day => ({ id: uid(), count: "", age: 28, str: "", ref: "", load: "", plant: "", samp: day ? minusDays(day.date, 28) : "", sampAuto: true, cust: "", x: {} });
+const getDay = id => days.find(d => d.id === id);
+
+function toast(m){ const t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2800); }
+
+/* ---------- persistence ---------- */
+function saveLocal(){ try { localStorage.setItem(LS, JSON.stringify(days)); } catch(e){} }
+function loadLocal(){ try { const v = JSON.parse(localStorage.getItem(LS) || "[]"); return Array.isArray(v) ? v : []; } catch(e){ return []; } }
+function touch(dayId){
+  saveLocal();
+  if (dayId) dirty.add(dayId);
+  clearTimeout(saveTimer); saveTimer = setTimeout(flush, 700);
+  window.claude?.hot?.snapshot?.(() => ({ days }));
+}
+async function flush(){
+  if (!db || !dbReady) return;
+  const ids = [...dirty]; dirty.clear();
+  for (const id of ids){
+    const d = getDay(id);
+    try {
+      if (d) await db.doc("days/" + id).set({ date: d.date, cols: d.cols, rows: d.rows, updated: Date.now() });
+      else await db.doc("days/" + id).delete();
+    } catch(e){ dirty.add(id); $("saveNote").textContent = "تعذّر الحفظ على الخادم الآن؛ البيانات محفوظة على هذا الجهاز وستُرسل لاحقاً."; }
+  }
+}
+addEventListener("pagehide", flush);
+
+function pushUndo(desc){ undoStack.push({ days: JSON.parse(JSON.stringify(days)), desc }); if (undoStack.length > 60) undoStack.shift(); $("bUndo").disabled = false; }
+function undo(){
+  const u = undoStack.pop(); if (!u) return;
+  const before = new Set(days.map(d => d.id));
+  days = u.days; days.forEach(d => { dirty.add(d.id); before.delete(d.id); }); before.forEach(id => dirty.add(id));
+  render(); touch(); $("bUndo").disabled = !undoStack.length; toast("تم التراجع: " + u.desc);
+}
+
+/* ---------- render ---------- */
+function sortDays(){ days.sort((a, b) => (b.date || "").localeCompare(a.date || "")); }
+const BASECOLS = [
+  { k: "samp", ar: "تاريخ أخذ العينة", en: "Sampling date", cls: "c-samp", w: 15 },
+  { k: "age", ar: "العمر", en: "Due date (days)", cls: "c-age", w: 12 },
+  { k: "ref", ar: "REF", en: "REF", w: 16 },
+  { k: "plant", ar: "المجبل", en: "Mixing plant", cls: "c-plant", w: 15 },
+  { k: "str", ar: "القوة", en: "Strength", cls: "c-str", w: 11 },
+  { k: "load", ar: "الحمولة", en: "Load (kN)", cls: "c-load", w: 12 },
+  { k: "cust", ar: "الزبون", en: "Customer", cls: "c-cust", w: 26 },
+  { k: "count", ar: "عدد العينات", en: "Samples", cls: "c-cnt", w: 10 },
+];
+function cellHTML(k, r){
+  if (k === "samp") return `<input data-k="samp" type="date" value="${esc(r.samp)}" class="${r.sampAuto ? "auto" : ""}" title="يُحسب تلقائياً = تاريخ الكسر − العمر" aria-label="تاريخ أخذ العينة">`;
+  if (k === "age") return `<select data-k="age" aria-label="العمر">${AGES.map(a => `<option value="${a}"${+r.age === a ? " selected" : ""}>${a} يوم</option>`).join("")}</select>`;
+  if (k === "plant"){ const L = plantList(); if (r.plant && !L.includes(r.plant)) L.unshift(r.plant); return `<select data-k="plant" aria-label="المجبل"><option value=""${!r.plant ? " selected" : ""}>— اختر —</option>${L.map(p => `<option value="${esc(p)}"${r.plant === p ? " selected" : ""}>${esc(p)}</option>`).join("")}<option value="__add">+ إضافة مجبل جديد…</option></select>`; }
+  if (k === "str") return `<input data-k="str" list="dlStr" value="${esc(r.str)}" placeholder="C30" aria-label="القوة">`;
+  if (k === "load") return `<input data-k="load" inputmode="decimal" value="${esc(r.load)}" aria-label="الحمولة">`;
+  if (k === "cust") return `<input data-k="cust" list="dlCust" value="${esc(r.cust)}" placeholder="اسم الزبون" aria-label="الزبون">`;
+  if (k === "count") return `<input data-k="count" type="number" inputmode="numeric" min="0" value="${esc(r.count)}" aria-label="عدد العينات">`;
+  return `<input data-k="${k}" value="${esc(r[k])}" aria-label="${k}">`;
+}
+const isOff = k => !!hidden[k];
+function rowHTML(day, r, i){
+  return `<tr data-r="${r.id}">
+    <td class="n">${i+1}</td>
+    ${BASECOLS.map(c => `<td class="${isOff(c.k) ? "off" : ""}">${cellHTML(c.k, r)}</td>`).join("")}
+    ${day.cols.map(c => `<td class="${c.hide ? "off" : ""}"><input data-x="${c.id}" value="${esc(r.x?.[c.id])}" aria-label="${esc(c.name)}"></td>`).join("")}
+    <td class="acts"><button class="ghost" data-a="dup" title="تكرار السطر" aria-label="تكرار السطر">⧉</button><button class="ghost del" data-a="delrow" title="حذف السطر" aria-label="حذف السطر">✕</button></td>
+  </tr>`;
+}
+const eyeBtn = (off, attrs, name) => `<button class="eye${off ? " is-off" : ""}" ${attrs} aria-pressed="${!off}" title="${off ? "مخفي من Excel — اضغط لإظهاره" : "يظهر في Excel — اضغط لإخفائه"}" aria-label="${esc(name)} في Excel">${off ? "مخفي" : "Excel ✓"}</button>`;
+function dayChips(d){
+  const t = { all: 0, 7: 0, 28: 0 };
+  d.rows.forEach(r => { const n = parseInt(r.count) || 0; t.all += n; t[r.age] = (t[r.age] || 0) + n; });
+  return `<span class="chip">المجموع <b>${t.all}</b></span><span class="chip">7 أيام <b>${t[7]}</b></span><span class="chip">28 يوم <b>${t[28]}</b></span><span class="chip">${d.rows.length} سطر</span>`;
+}
+function dayHTML(d){
+  const dt = parseD(d.date);
+  return `<section class="day" data-d="${d.id}">
+    <div class="dh">
+      <label for="dt-${d.id}">DATE</label>
+      <input type="date" id="dt-${d.id}" data-k="date" value="${esc(d.date)}">
+      <span class="dname">${dt ? DAYS_AR[dt.getDay()] + " · " + dmy(d.date) : ""}</span>
+      <span class="chips">${dayChips(d)}</span>
+      <span class="sp"></span>
+      <button class="ghost del" data-a="delday">حذف الجدول</button>
+    </div>
+    <div class="colhm"><span class="note">في Excel:</span>${BASECOLS.map(c => `<span class="${isOff(c.k) ? "off" : ""}">${c.ar}${eyeBtn(isOff(c.k), `data-a="eye" data-k="${c.k}"`, c.ar)}</span>`).join("")}${d.cols.map(c => `<span class="${c.hide ? "off" : ""}">${esc(c.name)}${eyeBtn(c.hide, `data-a="eyec" data-c="${c.id}"`, c.name)}<button class="x" data-a="delcol" data-c="${c.id}" aria-label="حذف العمود">✕</button></span>`).join("")}</div>
+    <div class="scroll"><table class="stack">
+      <thead><tr>
+        <th><span class="lab">#</span></th>
+        ${BASECOLS.map(c => `<th class="${c.cls || ""}${isOff(c.k) ? " off" : ""}">${eyeBtn(isOff(c.k), `data-a="eye" data-k="${c.k}"`, c.ar)}<span class="lab">${c.ar}</span>${c.en !== c.ar ? `<small>${c.en}</small>` : ""}</th>`).join("")}
+        ${d.cols.map(c => `<th class="${c.hide ? "off" : ""}">${eyeBtn(c.hide, `data-a="eyec" data-c="${c.id}"`, c.name)}<div class="colh"><input data-col="${c.id}" value="${esc(c.name)}" aria-label="اسم العمود"><button data-a="delcol" data-c="${c.id}" title="حذف العمود" aria-label="حذف العمود">✕</button></div></th>`).join("")}
+        <th></th>
+      </tr></thead>
+      <tbody>${d.rows.map((r, i) => rowHTML(d, r, i)).join("")}</tbody>
+    </table></div>
+    <div class="foot">
+      <button class="pri" data-a="addrow">+ سطر (عينة لزبون آخر)</button>
+      <button data-a="addcol">+ عمود</button>
+    </div>
+  </section>`;
+}
+function renderStats(){
+  let n = 0, c = new Set();
+  days.forEach(d => d.rows.forEach(r => { n += parseInt(r.count) || 0; if (r.cust.trim()) c.add(r.cust.trim().toLowerCase()); }));
+  $("stats").innerHTML = `<div class="stat"><b>${days.length}</b><span>تواريخ كسر</span></div><div class="stat"><b>${n}</b><span>عينة مكسورة</span></div><div class="stat"><b>${c.size}</b><span>زبون</span></div>`;
+  const names = new Map(); days.forEach(d => d.rows.forEach(r => { const v = r.cust.trim(); if (v) names.set(v.toLowerCase(), v); }));
+  $("dlCust").innerHTML = [...names.values()].sort().map(v => `<option value="${esc(v)}">`).join("");
+}
+function render(){
+  sortDays();
+  const q = $("q").value.trim().toLowerCase();
+  const shown = q ? days.filter(d => d.date.includes(q) || dmy(d.date).includes(q) || d.rows.some(r => [r.cust, r.ref, r.plant, r.str, r.load, ...Object.values(r.x || {})].join(" ").toLowerCase().includes(q))) : days;
+  $("main").innerHTML = shown.length ? shown.map(dayHTML).join("") :
+    (q ? `<div class="empty"><h2>لا نتائج</h2>لا يوجد ما يطابق «${esc(q)}».</div>` : `<div class="empty"><h2>لا توجد جداول بعد</h2>اضغط «+ تاريخ جديد» لبدء جدول كسر اليوم.</div>`);
+  renderStats();
+}
+function refreshDayHead(d){
+  const sec = document.querySelector(`section[data-d="${d.id}"]`); if (!sec) return;
+  sec.querySelector(".chips").innerHTML = dayChips(d);
+  const dt = parseD(d.date); sec.querySelector(".dname").textContent = dt ? DAYS_AR[dt.getDay()] + " · " + dmy(d.date) : "";
+  renderStats();
+}
+
+/* ---------- actions ---------- */
+function addDay(){
+  const t = todayStr(), ex = days.find(d => d.date === t);
+  if (ex){ toast("جدول اليوم موجود؛ أُضيف له سطر جديد"); pushUndo("إضافة سطر"); ex.rows.push(newRow(ex)); render(); touch(ex.id); focusLast(ex.id); return; }
+  pushUndo("إضافة تاريخ");
+  const d = { id: uid(), date: t, cols: [], rows: [] }; d.rows.push(newRow(d));
+  days.push(d); $("q").value = ""; render(); touch(d.id); focusLast(d.id);
+}
+function restoreFocus(dayId, sel){ const sec = document.querySelector(`section[data-d="${dayId}"]`); const el = [...(sec?.querySelectorAll(sel) || [])].find(e => e.offsetParent) ; el?.focus(); }
+function saveHidden(){
+  try { localStorage.setItem(LS + ".hidden", JSON.stringify(hidden)); } catch(e){}
+  if (db && dbReady) db.doc("meta/settings").set({ hidden }).catch(() => {});
+}
+function focusLast(dayId){ const sec = document.querySelector(`section[data-d="${dayId}"]`); const inp = sec?.querySelectorAll('tbody tr:last-child input[data-k="count"]'); if (inp?.length){ inp[0].focus(); inp[0].scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); } }
+
+const armed = new WeakMap();
+function twoStep(btn, label, fn){
+  if (armed.get(btn)){ armed.delete(btn); fn(); return; }
+  const old = btn.textContent; armed.set(btn, true); btn.classList.add("arm"); btn.textContent = label;
+  setTimeout(() => { if (btn.isConnected && armed.get(btn)){ armed.delete(btn); btn.classList.remove("arm"); btn.textContent = old; } }, 3000);
+}
+
+$("main").addEventListener("click", e => {
+  const b = e.target.closest("button[data-a]"); if (!b) return;
+  const sec = b.closest("section[data-d]"), d = getDay(sec?.dataset.d); if (!d) return;
+  const tr = b.closest("tr[data-r]"), ri = tr ? d.rows.findIndex(r => r.id === tr.dataset.r) : -1;
+  const a = b.dataset.a;
+  if (a === "eye"){ hidden[b.dataset.k] = !hidden[b.dataset.k]; if (!hidden[b.dataset.k]) delete hidden[b.dataset.k]; render(); saveHidden(); restoreFocus(d.id, `[data-a=eye][data-k="${b.dataset.k}"]`); toast(hidden[b.dataset.k] ? "هذا العمود لن يظهر في Excel" : "هذا العمود سيظهر في Excel"); return; }
+  if (a === "eyec"){ const c = d.cols.find(c => c.id === b.dataset.c); if (!c) return; c.hide = !c.hide; render(); touch(d.id); restoreFocus(d.id, `[data-a=eyec][data-c="${c.id}"]`); toast(c.hide ? "هذا العمود لن يظهر في Excel" : "هذا العمود سيظهر في Excel"); return; }
+  if (a === "addrow"){ pushUndo("إضافة سطر"); const last = d.rows[d.rows.length-1]; const r = newRow(d); if (last){ r.age = last.age; r.samp = last.sampAuto ? minusDays(d.date, r.age) : last.samp; r.sampAuto = last.sampAuto; } d.rows.push(r); render(); touch(d.id); focusLast(d.id); }
+  else if (a === "dup" && ri > -1){ pushUndo("تكرار سطر"); const c = JSON.parse(JSON.stringify(d.rows[ri])); c.id = uid(); d.rows.splice(ri+1, 0, c); render(); touch(d.id); }
+  else if (a === "delrow" && ri > -1){ pushUndo("حذف سطر"); d.rows.splice(ri, 1); render(); touch(d.id); toast("حُذف السطر — يمكنك التراجع"); }
+  else if (a === "addcol"){ pushUndo("إضافة عمود"); const c = { id: uid(), name: "عمود " + (d.cols.length + 1) }; d.cols.push(c); render(); touch(d.id); const inp = document.querySelector(`section[data-d="${d.id}"] input[data-col="${c.id}"]`); if (inp){ inp.focus(); inp.select(); } }
+  else if (a === "delcol"){ const ci = d.cols.findIndex(c => c.id === b.dataset.c); if (ci < 0) return; twoStep(b, "تأكيد؟", () => { pushUndo("حذف عمود"); const id = d.cols[ci].id; d.cols.splice(ci, 1); d.rows.forEach(r => { if (r.x) delete r.x[id]; }); render(); touch(d.id); }); }
+  else if (a === "delday"){ twoStep(b, "اضغط مرة أخرى للحذف", () => { pushUndo("حذف جدول " + d.date); days = days.filter(x => x !== d); dirty.add(d.id); render(); touch(); toast("حُذف الجدول — يمكنك التراجع"); }); }
+});
+
+let editSnap = null;
+$("main").addEventListener("focusin", e => { if (e.target.matches("input,select")) editSnap = JSON.stringify(days); });
+$("main").addEventListener("change", e => {
+  if (editSnap && editSnap !== JSON.stringify(days)){ undoStack.push({ days: JSON.parse(editSnap), desc: "تعديل" }); if (undoStack.length > 60) undoStack.shift(); $("bUndo").disabled = false; }
+  editSnap = JSON.stringify(days);
+  const el = e.target, sec = el.closest("section[data-d]"), d = getDay(sec?.dataset.d); if (!d) return;
+  if (el.dataset.k === "date"){
+    const v = el.value; if (!v){ el.value = d.date; return; }
+    if (days.some(x => x !== d && x.date === v)){ toast("يوجد جدول بهذا التاريخ مسبقاً"); el.value = d.date; return; }
+    d.date = v; d.rows.forEach(r => { if (r.sampAuto) r.samp = minusDays(v, +r.age); });
+    render(); touch(d.id); document.getElementById("dt-" + d.id)?.focus();
+  }
+});
+$("main").addEventListener("input", e => {
+  const el = e.target, sec = el.closest("section[data-d]"), d = getDay(sec?.dataset.d); if (!d) return;
+  if (el.dataset.col){ const c = d.cols.find(c => c.id === el.dataset.col); if (c){ c.name = el.value; touch(d.id); } return; }
+  const tr = el.closest("tr[data-r]"); if (!tr) return;
+  const r = d.rows.find(r => r.id === tr.dataset.r); if (!r) return;
+  if (el.dataset.x){ r.x = r.x || {}; r.x[el.dataset.x] = el.value; touch(d.id); return; }
+  const k = el.dataset.k; if (!k || k === "date") return;
+  if (k === "plant" && el.value === "__add"){ el.value = r.plant || ""; openPlants({ dayId: d.id, rowId: r.id }); return; }
+  if (k === "age"){ r.age = +el.value; if (r.sampAuto){ r.samp = minusDays(d.date, r.age); const s = tr.querySelector('[data-k="samp"]'); if (s) s.value = r.samp; } }
+  else if (k === "samp"){ r.samp = el.value; r.sampAuto = !el.value; if (!el.value){ r.samp = minusDays(d.date, +r.age); el.value = r.samp; } el.classList.toggle("auto", r.sampAuto); }
+  else r[k] = el.value;
+  if (k === "count" || k === "age" || k === "cust") refreshDayHead(d);
+  touch(d.id);
+});
+
+$("bAdd").addEventListener("click", addDay);
+$("bUndo").addEventListener("click", undo);
+$("q").addEventListener("input", render);
+
+/* ---------- plants list ---------- */
+let pendingPlant = null;   // {dayId,rowId} waiting for a newly added plant
+function savePlants(){
+  try { localStorage.setItem(LS + ".plants", JSON.stringify(plants)); } catch(e){}
+  if (db && dbReady) db.doc("meta/plants").set({ list: plants }).catch(() => {});
+}
+function drawPlantList(){
+  $("pList").innerHTML = plants.map((p, i) => `<li><span>${esc(p)}</span><button class="ghost del" data-i="${i}" aria-label="حذف ${esc(p)}">حذف</button></li>`).join("") + `<li class="fix"><span>Unknown</span><span class="note">ثابت</span></li>`;
+}
+function openPlants(target){ pendingPlant = target || null; drawPlantList(); $("pd").hidden = false; $("pName").value = ""; $("pName").focus(); }
+function closePlants(){ $("pd").hidden = true; const t = pendingPlant; pendingPlant = null; if (t) restoreFocus(t.dayId, `tr[data-r="${t.rowId}"] [data-k=plant]`); else $("bPlants").focus(); }
+$("bPlants").addEventListener("click", () => openPlants());
+$("pClose").addEventListener("click", closePlants);
+$("pd").addEventListener("click", e => { if (e.target.id === "pd") closePlants(); });
+addEventListener("keydown", e => { if (e.key === "Escape" && !$("pd").hidden) closePlants(); });
+$("pForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const v = $("pName").value.trim().replace(/\s+/g, " ");
+  if (!v) return;
+  const ex = plantList().find(p => p.toLowerCase() === v.toLowerCase());
+  const name = ex || v;
+  if (!ex){ plants.push(v); savePlants(); toast("أُضيف المجبل: " + v); } else toast("هذا المجبل موجود في القائمة");
+  if (pendingPlant){
+    const d = getDay(pendingPlant.dayId), r = d?.rows.find(r => r.id === pendingPlant.rowId);
+    if (r){ pushUndo("اختيار مجبل"); r.plant = name; touch(d.id); }
+  }
+  render(); drawPlantList(); $("pName").value = "";
+  if (pendingPlant) closePlants(); else $("pName").focus();
+});
+$("pList").addEventListener("click", e => {
+  const b = e.target.closest("button[data-i]"); if (!b) return;
+  twoStep(b, "تأكيد الحذف", () => { const i = +b.dataset.i; const n = plants[i]; plants.splice(i, 1); savePlants(); drawPlantList(); render(); toast("حُذف " + n + " من القائمة (الأسطر القديمة تبقى كما هي)"); });
+});
+
+/* ---------- XLSX writer ---------- */
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++){ let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zip(files){
+  const enc = new TextEncoder(), parts = [], central = []; let off = 0;
+  for (const f of files){
+    const name = enc.encode(f.name), data = enc.encode(f.data), crc = crc32(data);
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(12, 0x21, true); lh.setUint32(14, crc, true); lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true); lh.setUint16(26, name.length, true);
+    parts.push(new Uint8Array(lh.buffer), name, data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(14, 0x21, true); ch.setUint32(16, crc, true); ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true); ch.setUint16(28, name.length, true); ch.setUint32(42, off, true);
+    central.push(new Uint8Array(ch.buffer), name);
+    off += 30 + name.length + data.length;
+  }
+  const cd = central.reduce((a, b) => a + b.length, 0), end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, cd, true); end.setUint32(16, off, true);
+  return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+}
+const colL = i => { let s = ""; i++; while (i){ const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+const serial = s => { const d = parseD(s); return d ? Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(1899, 11, 30)) / 864e5) : null; };
+const xe = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "");
+
+function buildXlsx(){
+  const fonts = ['<font><sz val="11"/><color rgb="FF000000"/><name val="Calibri"/><family val="2"/></font>'];
+  const fills = ['<fill><patternFill patternType="none"/></fill>', '<fill><patternFill patternType="gray125"/></fill>'];
+  const borders = ['<border><left/><right/><top/><bottom/><diagonal/></border>', '<border><left style="thin"><color rgb="FFB7C4C8"/></left><right style="thin"><color rgb="FFB7C4C8"/></right><top style="thin"><color rgb="FFB7C4C8"/></top><bottom style="thin"><color rgb="FFB7C4C8"/></bottom><diagonal/></border>'];
+  const xfs = ['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'];
+  const idx = (a, x) => { let i = a.indexOf(x); if (i < 0){ a.push(x); i = a.length - 1; } return i; };
+  const st = ({ b = false, sz = 11, fc = "14161A", fill = null, h = "center", border = true, nf = 0 }) => {
+    const f = idx(fonts, `<font>${b ? "<b/>" : ""}<sz val="${sz}"/><color rgb="FF${fc}"/><name val="Calibri"/><family val="2"/></font>`);
+    const fi = fill ? idx(fills, `<fill><patternFill patternType="solid"><fgColor rgb="FF${fill}"/><bgColor indexed="64"/></patternFill></fill>`) : 0;
+    return idx(xfs, `<xf numFmtId="${nf}" fontId="${f}" fillId="${fi}" borderId="${border ? 1 : 0}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${h}" vertical="center" wrapText="1"/></xf>`);
+  };
+  const S = { title: st({ b: true, sz: 16, fc: "FFFFFF", fill: "0B5D63", border: false, h: "left" }), date: st({ b: true, sz: 13, fc: "0B5D63", fill: "E3EFEF", h: "left" }),
+    head: st({ b: true, fc: "FFFFFF", fill: "0B5D63" }), t: st({}), tl: st({ h: "left" }), d: st({ nf: 165 }), tot: st({ b: true, fill: "F2F6F6" }), totl: st({ b: true, fill: "F2F6F6", h: "right" }), sub: st({ sz: 10, fc: "5B6670", border: false, h: "left" }) };
+  const C = (ref, s, v) => v == null || v === "" ? `<c r="${ref}" s="${s}"/>` : typeof v === "number" ? `<c r="${ref}" s="${s}"><v>${v}</v></c>` : `<c r="${ref}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${xe(v)}</t></is></c>`;
+  const num = v => /^\s*-?\d+(\.\d+)?\s*$/.test(String(v ?? "")) ? parseFloat(v) : (v ?? "");
+  const vis = BASECOLS.filter(c => !hidden[c.k]);
+  const val = (k, r) => k === "samp" ? [serial(r.samp), S.d] : k === "age" ? [+r.age || "", S.t] : k === "cust" ? [r.cust, S.tl] : k === "count" || k === "load" ? [num(r[k]), S.t] : [r[k] ?? "", S.t];
+  const sorted = [...days].sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+  const cntVis = !hidden.count, cntAt = 1 + vis.findIndex(c => c.k === "count");
+
+  // Sheet 1: one block per date
+  const colsOf = d => d.cols.filter(c => !c.hide);
+  const maxCols = Math.max(2, 1 + vis.length + Math.max(0, ...sorted.map(d => colsOf(d).length)));
+  const rows = [], merges = []; let R = 1;
+  rows.push(`<row r="1" ht="30" customHeight="1">${C("A1", S.title, "Concrete Cube Breaking Log")}${Array.from({ length: maxCols - 1 }, (_, i) => C(colL(i + 1) + "1", S.title, null)).join("")}</row>`); merges.push(`A1:${colL(maxCols - 1)}1`);
+  rows.push(`<row r="2">${C("A2", S.sub, "Exported " + dmy(todayStr()) + " · " + sorted.length + " test dates")}</row>`); R = 4;
+  for (const d of sorted){
+    const ec = colsOf(d), n = Math.max(2, 1 + vis.length + ec.length), dt = parseD(d.date);
+    rows.push(`<row r="${R}" ht="22" customHeight="1">${C("A" + R, S.date, "DATE: " + dmy(d.date) + (dt ? " (" + DAYS_EN[dt.getDay()] + ")" : ""))}${Array.from({ length: n - 1 }, (_, i) => C(colL(i + 1) + R, S.date, null)).join("")}</row>`); merges.push(`A${R}:${colL(n - 1)}${R}`); R++;
+    rows.push(`<row r="${R}" ht="20" customHeight="1">${["No.", ...vis.map(c => c.en), ...ec.map(c => c.name || "")].map((h, i) => C(colL(i) + R, S.head, h)).join("")}</row>`); R++;
+    let tot = 0;
+    d.rows.forEach((r, i) => {
+      tot += parseInt(r.count) || 0;
+      const v = [[i + 1, S.t], ...vis.map(c => val(c.k, r)), ...ec.map(c => [num(r.x?.[c.id]), S.t])];
+      rows.push(`<row r="${R}">${v.map(([x, s], j) => C(colL(j) + R, s, x)).join("")}</row>`); R++;
+    });
+    if (cntVis){ const cells = Array.from({ length: n }, (_, j) => C(colL(j) + R, j === 0 ? S.totl : S.tot, j === 0 ? "Total samples" : j === cntAt ? tot : null)); rows.push(`<row r="${R}">${cells.join("")}</row>`); R++; }
+    R++;
+  }
+  const w1 = [6, ...vis.map(c => c.w), ...Array(Math.max(0, maxCols - 1 - vis.length)).fill(16)];
+  const sheet1 = sheetXml(rows, merges, w1, null);
+
+  // Sheet 2: flat list, filterable
+  const extra = []; sorted.forEach(d => colsOf(d).forEach(c => { const nm = (c.name || "").trim(); if (nm && !extra.includes(nm)) extra.push(nm); }));
+  const H2 = ["Test date", ...vis.map(c => c.en), ...extra];
+  const r2 = [`<row r="1" ht="20" customHeight="1">${H2.map((h, i) => C(colL(i) + "1", S.head, h)).join("")}</row>`]; let k = 2;
+  sorted.forEach(d => d.rows.forEach(r => {
+    const ex = extra.map(nm => { const c = colsOf(d).find(c => (c.name || "").trim() === nm); return [c ? num(r.x?.[c.id]) : "", S.t]; });
+    const v = [[serial(d.date), S.d], ...vis.map(c => val(c.k, r)), ...ex];
+    r2.push(`<row r="${k}">${v.map(([x, s], j) => C(colL(j) + k, s, x)).join("")}</row>`); k++;
+  }));
+  const sheet2 = sheetXml(r2, [], [13, ...vis.map(c => c.w), ...extra.map(() => 16)], `A1:${colL(H2.length - 1)}${Math.max(1, k - 1)}`, true);
+
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="165" formatCode="dd/mm/yyyy"/></numFmts><fonts count="${fonts.length}">${fonts.join("")}</fonts><fills count="${fills.length}">${fills.join("")}</fills><borders count="${borders.length}">${borders.join("")}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length}">${xfs.join("")}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const wb = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView/></bookViews><sheets><sheet name="Breaking log" sheetId="1" r:id="rId1"/><sheet name="All samples" sheetId="2" r:id="rId2"/></sheets>${k > 2 ? `<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="1" hidden="1">'All samples'!$A$1:$${colL(H2.length - 1)}$${k - 1}</definedName></definedNames>` : ""}</workbook>`;
+  const X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  return zip([
+    { name: "[Content_Types].xml", data: `${X}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>` },
+    { name: "_rels/.rels", data: `${X}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>` },
+    { name: "xl/workbook.xml", data: wb },
+    { name: "xl/_rels/workbook.xml.rels", data: `${X}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>` },
+    { name: "xl/styles.xml", data: styles },
+    { name: "xl/worksheets/sheet1.xml", data: sheet1 },
+    { name: "xl/worksheets/sheet2.xml", data: sheet2 },
+  ]);
+  function sheetXml(rows, merges, widths, filter, freeze){
+    const cols = widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("");
+    const pane = freeze ? `<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>` : "";
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView showGridLines="0" workbookViewId="0">${pane}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="16"/><cols>${cols}</cols><sheetData>${rows.join("")}</sheetData>${filter ? `<autoFilter ref="${filter}"/>` : ""}${merges.length ? `<mergeCells count="${merges.length}">${merges.map(m => `<mergeCell ref="${m}"/>`).join("")}</mergeCells>` : ""}<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+  }
+}
+
+$("bXlsx").addEventListener("click", async () => {
+  if (!days.length){ toast("لا توجد بيانات للتصدير بعد"); return; }
+  const blob = buildXlsx(), name = `Concrete_Breaking_Log_${todayStr()}.xlsx`;
+  const dl = window.claude ? await window.claude.use("downloads").catch(() => null) : null;
+  if (dl){
+    try { await dl.save({ filename: name, data: blob }); toast("تم حفظ ملف Excel"); }
+    catch(e){ toast(e?.code === "declined" ? "أُلغي الحفظ" : "تعذّر حفظ الملف هنا: " + (e?.code || "")); }
+    return;
+  }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); toast("تم إنشاء ملف Excel");
+});
+
+/* ---------- boot ---------- */
+function start(hot){
+  days = Array.isArray(hot?.days) ? hot.days : loadLocal();
+  try { hidden = JSON.parse(localStorage.getItem(LS + ".hidden") || "{}") || {}; } catch(e){ hidden = {}; }
+  try { const pl = JSON.parse(localStorage.getItem(LS + ".plants") || "null"); if (Array.isArray(pl)) plants = pl.filter(x => typeof x === "string"); } catch(e){}
+  render();
+  connectDb();
+}
+async function connectDb(){
+  if (!window.claude) return;
+  db = await window.claude.use("db").catch(() => null);
+  if (!db){ $("saveNote").textContent = "يُحفظ ما تكتبه على هذا الجهاز فقط."; return; }
+  db.doc("meta/plants").onSnapshot(s => { if (s.metadata?.fromCache) return; if (s.exists){ const l = s.data().list; if (Array.isArray(l) && JSON.stringify(l) !== JSON.stringify(plants)){ plants = l.filter(x => typeof x === "string"); try { localStorage.setItem(LS + ".plants", JSON.stringify(plants)); } catch(e){} if (!$("pd").hidden) drawPlantList(); if (!document.activeElement?.closest?.("section[data-d]")) render(); } } else if (JSON.stringify(plants) !== JSON.stringify(DEFAULT_PLANTS)) savePlants(); }, () => {});
+  db.doc("meta/settings").onSnapshot(s => { if (s.metadata?.fromCache) return; if (s.exists){ const h = s.data().hidden; if (h && typeof h === "object" && JSON.stringify(h) !== JSON.stringify(hidden)){ hidden = { ...h }; try { localStorage.setItem(LS + ".hidden", JSON.stringify(hidden)); } catch(e){} if (!document.activeElement?.closest?.("section[data-d]")) render(); } } else if (Object.keys(hidden).length) saveHidden(); }, () => {});
+  db.collection("days").onSnapshot(snap => {
+    if (snap.metadata?.fromCache && !dbReady) return;
+    const remote = snap.docs.map(s => ({ id: s.id, ...s.data() })).map(x => ({ id: x.id, date: x.date || "", cols: Array.isArray(x.cols) ? x.cols.map(c => ({ ...c })) : [], rows: Array.isArray(x.rows) ? x.rows.map(r => ({ ...r, x: { ...(r.x || {}) } })) : [] }));
+    if (!dbReady){
+      dbReady = true;
+      const rid = new Set(remote.map(r => r.id));
+      const localOnly = days.filter(d => !rid.has(d.id));
+      days = [...remote.map(r => dirty.has(r.id) ? (getDay(r.id) || r) : r), ...localOnly];
+      localOnly.forEach(d => dirty.add(d.id));
+      render(); saveLocal(); flush();
+      $("saveNote").textContent = "يُحفظ كل ما تكتبه تلقائياً في حسابك، ويظهر على أي جهاز تفتح منه الصفحة.";
+      return;
+    }
+    const focusSec = document.activeElement?.closest?.("section[data-d]")?.dataset.d;
+    let changed = false;
+    for (const r of remote){
+      if (dirty.has(r.id) || r.id === focusSec) continue;
+      const cur = getDay(r.id);
+      if (!cur){ days.push(r); changed = true; }
+      else if (JSON.stringify(cur) !== JSON.stringify(r)){ Object.assign(cur, r); changed = true; }
+    }
+    if (changed){ render(); saveLocal(); }
+  }, () => { $("saveNote").textContent = "يُحفظ ما تكتبه على هذا الجهاز."; });
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
