@@ -577,15 +577,20 @@ let cur = { id: uid(), name: "" };
 const selected = new Set();
 const expanded = new Set();
 const clone = x => JSON.parse(JSON.stringify(x));
-const snapOf = (dd, cc) => JSON.stringify({ d: dd.map(d => ({ date: d.date, rows: d.rows })), c: cc.map(c => ({ id: c.id, name: c.name })) });
+/* What counts as "the content" of an order: dates and the values typed in each row.
+   Ids, key order, table order, empty cells, internal flags and column settings are ignored,
+   so only a real change to the data marks the order as having unsaved edits. */
+const SKIP = new Set(["id", "sampAuto", "x"]);
+const canonRow = r => { const o = {}; Object.keys(r).filter(k => !SKIP.has(k)).sort().forEach(k => { const v = String(r[k] ?? "").trim(); if (v) o[k] = v; }); const x = r.x || {}; Object.keys(x).sort().forEach(k => { const v = String(x[k] ?? "").trim(); if (v) o["x." + k] = v; }); return o; };
+const snapOf = dd => JSON.stringify([...dd].map(d => [d.date || "", (d.rows || []).map(canonRow)]).sort((a, b) => a[0].localeCompare(b[0])));
 function saveOrdersLocal(){ try { localStorage.setItem(LS + ".orders", JSON.stringify(orders)); localStorage.setItem(LS + ".cur", JSON.stringify(cur)); } catch(e){ toast("ذاكرة المتصفح ممتلئة — صدّر طلباتك إلى Excel"); } }
 function putOrderDb(o){ if (db && dbReady) db.doc("orders/" + o.id).set(o).catch(() => {}); }
 function delOrderDb(id){ if (db && dbReady) db.doc("orders/" + id).delete().catch(() => {}); }
-const isUnsaved = () => { const o = orders.find(o => o.id === cur.id); if (!o) return days.some(d => d.rows.length) ; return o.name !== cur.name || snapOf(o.days, o.gcols || []) !== snapOf(days, gcols); };
+const isUnsaved = () => { const o = orders.find(o => o.id === cur.id); if (!o) return days.some(d => d.rows.length) ; return o.name.trim() !== cur.name.trim() || snapOf(o.days) !== snapOf(days); };
 function orderState(){
   const o = orders.find(o => o.id === cur.id), el = $("oState");
   if (!o && !days.some(d => d.rows.length)){ el.className = "ostate"; el.textContent = "طلب جديد فارغ"; }
-  else if (isUnsaved()){ el.className = "ostate no"; el.textContent = o ? "تعديلات غير محفوظة" : "لم يُحفظ بعد"; }
+  else if (isUnsaved()){ el.className = "ostate no"; el.textContent = o ? "عدّلتَ بعد آخر حفظ، اضغط «حفظ الطلب»" : "لم يُحفظ بعد، اكتب اسماً واضغط «حفظ الطلب»"; }
   else { el.className = "ostate ok"; el.textContent = "محفوظ ✓ " + new Date(o.savedAt).toLocaleString("ar-SY-u-nu-latn", { dateStyle: "short", timeStyle: "short" }); }
   $("hCount").textContent = orders.length || "";
 }
