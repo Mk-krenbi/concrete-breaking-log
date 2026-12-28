@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إدارة المستخدمين · سجل كسر العينات</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e6ecec);--mut:light-dark(#5b6670,#93a3a6);--teal:light-dark(#0b5d63,#3fa7ae);--tealbg:light-dark(#0b5d63,#0f3c40);--soft:light-dark(#eef5f5,#132225);--rule:light-dark(#d6dde0,#26363a);--card:light-dark(#ffffff,#111b1d);--red:light-dark(#b3261e,#f08a80);--fld:light-dark(#ffffff,#0b1214)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"IBM Plex Sans Arabic",system-ui,sans-serif}
+header{background:var(--tealbg);color:#fff;padding:20px 16px}
+.wrap{max-width:900px;margin:0 auto;padding-inline:16px}
+header .wrap{padding:0;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+h1{font:700 clamp(26px,4vw,38px)/1.1 "IBM Plex Sans Arabic",sans-serif;margin:0}
+header a{color:#fff;font-weight:600}
+h2{font-size:20px;margin:28px 0 10px}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--rule);background:var(--card);cursor:pointer;font-weight:600}
+button.pri{background:var(--teal);border-color:var(--teal);color:#fff}
+button.del{color:var(--red);border-color:transparent;background:transparent}
+button.arm{background:var(--red);color:#fff}
+input,select{min-height:44px;border:1px solid var(--rule);border-radius:8px;padding:0 10px;background:var(--fld)}
+:focus-visible{outline:3px solid var(--teal);outline-offset:1px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end}
+label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+table{border-collapse:collapse;width:100%}
+th{background:var(--tealbg);color:#fff;text-align:start;padding:8px;font-size:14px}
+td{border-bottom:1px solid var(--rule);padding:6px;vertical-align:middle}
+td input,td select{width:100%}
+.note{font-size:14px;color:var(--mut)}
+.msg{min-height:1.5em;font-weight:600}
+.roles{display:grid;gap:6px;margin:10px 0;padding:12px;border:1px solid var(--rule);border-radius:10px;background:var(--soft);font-size:15px}
+@media(max-width:640px){thead{display:none}tr{display:grid;gap:6px;padding:10px 0;border-bottom:2px solid var(--rule)}td{border:0;padding:0}td::before{content:attr(data-l);display:block;font-size:13px;color:var(--teal);font-weight:600}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>إدارة المستخدمين</h1><a href="./">← العودة إلى السجل</a></div></header>
+<main class="wrap">
+  <p class="msg" id="msg" role="status">جارٍ التحميل…</p>
+
+  <section id="login" hidden>
+    <h2>تسجيل الدخول</h2>
+    <form id="fLogin" class="grid">
+      <label>اسم المستخدم<input id="lUser" autocomplete="username" dir="ltr" required></label>
+      <label>كلمة السر<input id="lPass" type="password" autocomplete="current-password" dir="ltr" required></label>
+      <button class="pri" type="submit">دخول</button>
+    </form>
+  </section>
+
+  <section id="admin" hidden>
+    <p class="note" id="who"></p>
+    <div class="roles">
+      <div><b>عرض (viewer):</b> يرى الجداول والطلبات ويصدّر Excel فقط.</div>
+      <div><b>تعديل (editor):</b> يضيف ويعدّل ويحذف البيانات ويحفظ الطلبات.</div>
+      <div><b>مدير (admin):</b> كل ما سبق، وإدارة المستخدمين في هذه الصفحة.</div>
+    </div>
+
+    <h2>إضافة مستخدم</h2>
+    <form id="fAdd" class="grid">
+      <label>اسم المستخدم (للدخول)<input id="aUser" dir="ltr" required pattern="[A-Za-z0-9._@\-]{2,40}" title="أحرف إنجليزية وأرقام و . _ - @"></label>
+      <label>الاسم الظاهر<input id="aName"></label>
+      <label>كلمة السر (6 أحرف على الأقل)<input id="aPass" type="password" autocomplete="new-password" dir="ltr" required minlength="6"></label>
+      <label>الصلاحية<select id="aRole"><option value="viewer">عرض</option><option value="editor" selected>تعديل</option><option value="admin">مدير</option></select></label>
+      <button class="pri" type="submit">إضافة</button>
+    </form>
+
+    <h2>المستخدمون</h2>
+    <table><thead><tr><th>اسم المستخدم</th><th>الاسم</th><th>الصلاحية</th><th>كلمة سر جديدة (اختياري)</th><th></th></tr></thead><tbody id="list"></tbody></table>
+    <p class="note" id="builtin"></p>
+
+    <h2>تغيير كلمة السر الخاصة بك</h2>
+    <form id="fPass" class="grid">
+      <label>كلمة السر الحالية<input id="pOld" type="password" autocomplete="current-password" dir="ltr" required></label>
+      <label>كلمة السر الجديدة<input id="pNew" type="password" autocomplete="new-password" dir="ltr" required minlength="6"></label>
+      <button type="submit">تغيير</button>
+    </form>
+    <p><button id="bOut">خروج</button></p>
+  </section>
+</main>
+<script>
+{
+const TOKEN_LS = "concreteBreakLog.v1.token";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const tok = () => { try { return localStorage.getItem(TOKEN_LS) || ""; } catch(e){ return ""; } };
+const H = () => ({ "Content-Type": "application/json", ...(tok() ? { Authorization: "Bearer " + tok() } : {}) });
+const say = t => { $("msg").textContent = t; };
+const ROLE_AR = { viewer: "عرض", editor: "تعديل", admin: "مدير" };
+let meUser = "";
+
+async function api(path, body){
+  const r = await fetch(path, body ? { method: "POST", headers: H(), body: JSON.stringify(body) } : { headers: H(), cache: "no-store" });
+  let j = {}; try { j = await r.json(); } catch(e){}
+  return { status: r.status, ok: r.ok, j };
+}
+async function load(){
+  const { status, ok, j } = await api("/api/users");
+  $("login").hidden = status !== 401; $("admin").hidden = !ok;
+  if (status === 401){ say(""); $("lUser").focus(); return; }
+  if (status === 403){ say("هذه الصفحة للمديرين فقط."); return; }
+  if (status === 503){ say("قاعدة البيانات غير موصولة بعد في Vercel."); return; }
+  if (!ok){ say("خطأ في الخادم (" + status + ")."); return; }
+  say(""); meUser = j.me;
+  $("who").textContent = "أنت داخل باسم: " + j.me;
+  $("builtin").textContent = "المدير الأساسي «" + j.builtin + "» يُعرَّف في إعدادات Vercel ولا يظهر هنا.";
+  $("list").innerHTML = j.users.length ? j.users.map(u => `<tr data-u="${esc(u.user)}">
+    <td data-l="اسم المستخدم" dir="ltr">${esc(u.user)}</td>
+    <td data-l="الاسم"><input data-f="name" value="${esc(u.name)}" aria-label="الاسم"></td>
+    <td data-l="الصلاحية"><select data-f="role" aria-label="الصلاحية">${Object.keys(ROLE_AR).map(r => `<option value="${r}"${u.role === r ? " selected" : ""}>${ROLE_AR[r]}</option>`).join("")}</select></td>
+    <td data-l="كلمة سر جديدة"><input data-f="password" type="password" autocomplete="new-password" dir="ltr" placeholder="اتركها فارغة" aria-label="كلمة سر جديدة"></td>
+    <td><button data-a="save">حفظ</button> ${u.user === meUser ? "" : '<button class="del" data-a="del">حذف</button>'}</td></tr>`).join("")
+    : `<tr><td colspan="5" class="note">لا يوجد مستخدمون بعد. أضف أول مستخدم من الأعلى.</td></tr>`;
+}
+$("fLogin").addEventListener("submit", async e => {
+  e.preventDefault(); say("جارٍ الدخول…");
+  const { status, ok, j } = await api("/api/auth", { op: "login", user: $("lUser").value, pass: $("lPass").value });
+  if (status === 429) return say("محاولات كثيرة خاطئة. انتظر 15 دقيقة.");
+  if (!ok) return say("اسم المستخدم أو كلمة السر غير صحيحة.");
+  try { localStorage.setItem(TOKEN_LS, j.token); } catch(e){}
+  $("lPass").value = ""; load();
+});
+$("fAdd").addEventListener("submit", async e => {
+  e.preventDefault();
+  const user = $("aUser").value.trim();
+  const { ok, j } = await api("/api/users", { op: "save", user, name: $("aName").value, password: $("aPass").value, role: $("aRole").value });
+  if (!ok) return say(j.message || "تعذّرت الإضافة.");
+  say(j.created ? "أُضيف المستخدم " + user : "حُدّث المستخدم " + user); e.target.reset(); $("aRole").value = "editor"; load();
+});
+const armed = new WeakSet();
+$("list").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-a]"); if (!b) return;
+  const tr = b.closest("tr[data-u]"), user = tr.dataset.u;
+  if (b.dataset.a === "save"){
+    const f = k => tr.querySelector(`[data-f=${k}]`).value;
+    const { ok, j } = await api("/api/users", { op: "save", user, name: f("name"), role: f("role"), password: f("password") });
+    say(ok ? "حُفظ " + user : (j.message || "تعذّر الحفظ.")); if (ok) load();
+  } else if (b.dataset.a === "del"){
+    if (!armed.has(b)){ armed.add(b); b.classList.add("arm"); b.textContent = "تأكيد الحذف"; setTimeout(() => { if (b.isConnected){ armed.delete(b); b.classList.remove("arm"); b.textContent = "حذف"; } }, 3000); return; }
+    const { ok, j } = await api("/api/users", { op: "del", user });
+    say(ok ? "حُذف " + user : (j.message || "تعذّر الحذف.")); if (ok) load();
+  }
+});
+$("fPass").addEventListener("submit", async e => {
+  e.preventDefault();
+  const { ok, j } = await api("/api/auth", { op: "password", old: $("pOld").value, new: $("pNew").value });
+  say(ok ? "تغيّرت كلمة السر." : (j.message || "تعذّر التغيير.")); if (ok) e.target.reset();
+});
+$("bOut").addEventListener("click", async () => { await api("/api/auth", { op: "logout" }); try { localStorage.removeItem(TOKEN_LS); } catch(e){} load(); });
+load().catch(() => say("تعذّر الاتصال بالخادم."));
+}
+</script>
+</body>
+</html>

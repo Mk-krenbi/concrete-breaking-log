@@ -72,7 +72,16 @@ td.off{background:repeating-linear-gradient(135deg,transparent 0 8px,light-dark(
 .empty h2{color:var(--ink);font-size:24px;margin:0 0 8px}
 .note{font-size:13px;color:var(--mut)}
 #pd{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:grid;place-items:center;padding:16px}
-#pd[hidden]{display:none}
+#pd[hidden],#kd[hidden]{display:none}
+.kform{display:grid;gap:10px;margin-top:12px}.kform input{min-height:44px;border:1px solid var(--rule);border-radius:8px;padding:0 12px;background:var(--fld)}
+body.gate #pgLog,body.gate #pgHist,body.gate .tabs,body.gate #stats{display:none}
+body.gate #kd{background:var(--bg)}
+a.btnl[hidden]{display:none}
+a.btnl{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--rule);background:var(--card);color:inherit;text-decoration:none;font-weight:600}
+#kd{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:grid;place-items:center;padding:16px}
+body.ro #bAdd,body.ro #bUndo,body.ro #bPlants,body.ro #bSave,body.ro #bNew,body.ro .foot,body.ro .acts [data-a=delrow],body.ro .acts [data-a=dup],body.ro .dh [data-a=delday],body.ro #hist [data-a=del],body.ro #hist [data-a=open],body.ro .eye,body.ro .colh button,body.ro .colhm .x{display:none}
+body.ro #main input,body.ro #main select,body.ro #oName{pointer-events:none}
+.rob{background:light-dark(#fff4d6,#3a2e12);color:light-dark(#6b4a00,#f3d38a);padding:8px 16px;font-size:14px;text-align:center}
 .pbox{background:var(--card);color:var(--ink);border-radius:14px;padding:20px;width:min(440px,100%);max-height:90vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}
 .pbox h2{margin:0 0 4px;font-size:22px}
 .prow{display:flex;gap:8px;margin-top:12px}.prow.end{justify-content:flex-end}
@@ -151,6 +160,8 @@ td.g,td.a,td.r{font-weight:700}
   <button class="pri" id="bAdd">+ تاريخ جديد</button>
   <button id="bUndo" disabled>↶ تراجع</button>
   <button id="bPlants">المجابل</button>
+  <a id="bAdmin" class="btnl" href="admin.html" hidden>إدارة المستخدمين</a>
+  <button id="bLogin" hidden>خروج</button>
   <span class="sp"></span>
   <input id="q" type="search" placeholder="بحث: زبون، REF، مجبل…" aria-label="بحث">
 </div></div>
@@ -176,6 +187,12 @@ td.g,td.a,td.r{font-weight:700}
   <ul id="pList"></ul>
   <div class="prow end"><button id="pClose" type="button">إغلاق</button></div>
 </div></div>
+<div id="kd" hidden><div class="pbox" role="dialog" aria-modal="true" aria-labelledby="kdT">
+  <h2 id="kdT">تسجيل الدخول</h2>
+  <p class="note">سجل كسر عينات الخرسانة. ادخل بالحساب الذي أعطاك إياه المدير.</p>
+  <form id="kForm" class="kform"><input id="kUser" autocomplete="username" placeholder="اسم المستخدم" aria-label="اسم المستخدم" dir="ltr"><input id="kPass" type="password" autocomplete="current-password" placeholder="كلمة السر" aria-label="كلمة السر" dir="ltr"><button class="pri" type="submit">دخول</button></form>
+  <p class="note" id="kMsg"></p>
+  </div></div>
 <div id="toast" role="status"></div>
 <script>
 {
@@ -237,7 +254,7 @@ const getDay = id => days.find(d => d.id === id);
 function toast(m){ const t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2800); }
 
 /* ---------- persistence ---------- */
-function saveLocal(){ try { localStorage.setItem(LS, JSON.stringify(days)); } catch(e){} }
+function saveLocal(){ if (webMode && !canEdit) return; try { localStorage.setItem(LS, JSON.stringify(days)); } catch(e){} }
 function loadLocal(){ try { const v = JSON.parse(localStorage.getItem(LS) || "[]"); return Array.isArray(v) ? v : []; } catch(e){ return []; } }
 function touch(dayId){
   saveLocal();
@@ -583,8 +600,8 @@ const clone = x => JSON.parse(JSON.stringify(x));
 const SKIP = new Set(["id", "sampAuto", "x"]);
 const canonRow = r => { const o = {}; Object.keys(r).filter(k => !SKIP.has(k)).sort().forEach(k => { const v = String(r[k] ?? "").trim(); if (v) o[k] = v; }); const x = r.x || {}; Object.keys(x).sort().forEach(k => { const v = String(x[k] ?? "").trim(); if (v) o["x." + k] = v; }); return o; };
 const snapOf = dd => JSON.stringify([...dd].map(d => [d.date || "", (d.rows || []).map(canonRow)]).sort((a, b) => a[0].localeCompare(b[0])));
-function saveOrdersLocal(){ try { localStorage.setItem(LS + ".orders", JSON.stringify(orders)); localStorage.setItem(LS + ".cur", JSON.stringify(cur)); } catch(e){ toast("ذاكرة المتصفح ممتلئة — صدّر طلباتك إلى Excel"); } }
-function putOrderDb(o){ if (db && dbReady) db.doc("orders/" + o.id).set(o).catch(() => {}); }
+function saveOrdersLocal(){ if (webMode && !canEdit) return; try { localStorage.setItem(LS + ".orders", JSON.stringify(orders)); localStorage.setItem(LS + ".cur", JSON.stringify(cur)); } catch(e){ toast("ذاكرة المتصفح ممتلئة — صدّر طلباتك إلى Excel"); } }
+function putOrderDb(o){ if (db && (dbReady || webMode)) db.doc("orders/" + o.id).set(o).catch(() => {}); }
 function delOrderDb(id){ if (db && dbReady) db.doc("orders/" + id).delete().catch(() => {}); }
 const isUnsaved = () => { const o = orders.find(o => o.id === cur.id); if (!o) return days.some(d => d.rows.length) ; return o.name.trim() !== cur.name.trim() || snapOf(o.days) !== snapOf(days); };
 function orderState(){
@@ -753,8 +770,91 @@ function start(hot){
   render(); route();
   connectDb();
 }
+/* ---------- shared database on the public site (Vercel + Upstash Redis via /api) ----------
+   Sign-in is required to see data. Roles are checked on the server: viewer reads,
+   editor also saves and deletes, admin also manages users on /admin.html. */
+const TOKEN_LS = LS + ".token";
+let webMode = false, canEdit = true, meUser = null;
+const tok = () => { try { return localStorage.getItem(TOKEN_LS) || ""; } catch(e){ return ""; } };
+const authH = () => tok() ? { Authorization: "Bearer " + tok() } : {};
+function signedOut(){ try { localStorage.removeItem(TOKEN_LS); } catch(e){} location.reload(); }
+function webDb(first){
+  let data = first, pending = 0;
+  const subs = [];
+  const colSnap = name => ({ metadata: { fromCache: false }, docs: Object.entries(data[name] || {}).map(([id, v]) => ({ id, data: () => v })) });
+  const docSnap = (k, id) => ({ metadata: { fromCache: false }, exists: !!(data[k] && id in data[k]), data: () => data[k]?.[id] });
+  const notify = () => subs.forEach(s => { try { s.col ? s.cb(colSnap(s.col)) : s.cb(docSnap(s.k, s.id)); } catch(e){ console.error(e); } });
+  async function send(op, k, id, value){
+    if (!canEdit) return;
+    pending++;
+    try {
+      const r = await fetch("/api/data", { method: "POST", headers: { "Content-Type": "application/json", ...authH() }, body: JSON.stringify({ op, kind: k, id, value }) });
+      if (r.status === 401){ signedOut(); return; }
+      if (r.status === 403){ setRole("viewer"); toast("حسابك للعرض فقط"); return; }
+      if (!r.ok) throw new Error("http " + r.status);
+      data[k] = data[k] || {}; if (op === "put") data[k][id] = value; else delete data[k][id];
+      $("saveNote").textContent = "محفوظ في قاعدة البيانات المشتركة · " + new Date().toLocaleTimeString("ar-SY-u-nu-latn", { timeStyle: "short" });
+    } catch(e){ $("saveNote").textContent = "تعذّر الحفظ في قاعدة البيانات الآن؛ البيانات محفوظة على هذا الجهاز."; throw e; }
+    finally { pending--; }
+  }
+  const doc = path => { const [k, id] = path.split("/"); return {
+    set: v => send("put", k, id, JSON.parse(JSON.stringify(v))), delete: () => send("del", k, id),
+    onSnapshot: cb => { subs.push({ k, id, cb }); setTimeout(() => cb(docSnap(k, id))); return () => {}; } }; };
+  const collection = name => ({ onSnapshot: cb => { subs.push({ col: name, cb }); setTimeout(() => cb(colSnap(name))); return () => {}; } });
+  async function pull(){
+    if (pending || document.hidden) return;
+    try { const r = await fetch("/api/data", { headers: authH(), cache: "no-store" }); if (r.status === 401) return signedOut(); if (!r.ok) return; const j = await r.json(); if (pending) return; data = j; if (j.me) setRole(j.me.role); notify(); } catch(e){}
+  }
+  setInterval(pull, 20000);
+  addEventListener("visibilitychange", () => { if (!document.hidden) pull(); });
+  return { doc, collection };
+}
+function setRole(role){
+  canEdit = role === "editor" || role === "admin";
+  document.body.classList.toggle("ro", !canEdit);
+  $("main").inert = !canEdit; $("oName").readOnly = !canEdit;
+  $("bAdmin").hidden = role !== "admin";
+  let b = $("roBanner");
+  if (!canEdit){ if (!b){ b = document.createElement("div"); b.id = "roBanner"; b.className = "rob"; b.textContent = "حسابك للعرض فقط: ترى البيانات ولا تستطيع التعديل."; document.querySelector("header").after(b); } }
+  else b?.remove();
+}
+function showGate(){
+  document.body.classList.add("gate");
+  $("kd").hidden = false; $("kUser").focus();
+}
+$("bLogin").addEventListener("click", async () => {
+  try { await fetch("/api/auth", { method: "POST", headers: { "Content-Type": "application/json", ...authH() }, body: JSON.stringify({ op: "logout" }) }); } catch(e){}
+  signedOut();
+});
+$("kForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const user = $("kUser").value.trim(), pass = $("kPass").value; if (!user || !pass) return;
+  $("kMsg").textContent = "جارٍ الدخول…";
+  try {
+    const r = await fetch("/api/auth", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ op: "login", user, pass }) });
+    if (r.status === 429){ $("kMsg").textContent = "محاولات كثيرة خاطئة. انتظر 15 دقيقة."; return; }
+    if (r.status === 401){ $("kMsg").textContent = "اسم المستخدم أو كلمة السر غير صحيحة."; return; }
+    if (!r.ok){ $("kMsg").textContent = "تعذّر الاتصال بالخادم (" + r.status + ")."; return; }
+    const j = await r.json(); try { localStorage.setItem(TOKEN_LS, j.token); } catch(e){}
+    location.reload();
+  } catch(err){ $("kMsg").textContent = "تعذّر الاتصال."; }
+});
+
 async function connectDb(){
-  if (!window.claude) return;
+  if (!window.claude){
+    // public site: use the shared database if /api/data answers
+    let first = null;
+    try {
+      const r = await fetch("/api/data", { headers: authH(), cache: "no-store" });
+      if (r.ok) first = await r.json();
+      else if (r.status === 401){ webMode = true; showGate(); return; }
+      else if (r.status === 503) $("saveNote").textContent = "قاعدة البيانات غير موصولة بعد؛ يُحفظ ما تكتبه على هذا الجهاز فقط.";
+    } catch(e){}
+    if (!first) return;
+    webMode = true; meUser = first.me; setRole(first.me?.role);
+    $("bLogin").hidden = false; $("bLogin").textContent = "خروج (" + (first.me?.name || first.me?.user || "") + ")";
+    db = webDb(first);
+  } else
   db = await window.claude.use("db").catch(() => null);
   if (!db){ $("saveNote").textContent = "يُحفظ ما تكتبه على هذا الجهاز فقط."; return; }
   let ordersReady = false;
@@ -764,7 +864,7 @@ async function connectDb(){
     const byId = new Map(orders.map(o => [o.id, o]));
     if (!ordersReady){ ordersReady = true; const rid = new Set(remote.map(o => o.id)); orders.filter(o => !rid.has(o.id)).forEach(putOrderDb); }
     for (const r of remote){ const l = byId.get(r.id); if (!l || (r.savedAt || 0) > (l.savedAt || 0)) byId.set(r.id, r); }
-    orders = [...byId.values()].sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+    orders = (webMode && !canEdit ? remote : [...byId.values()]).sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
     saveOrdersLocal(); if (!$("pgHist").hidden) renderHist(); else orderState();
   }, () => {});
   db.doc("meta/cols").onSnapshot(s => { if (s.metadata?.fromCache) return; if (s.exists){ const l = s.data().list; if (Array.isArray(l)){ const merged = l.map(c => ({ id: String(c.id), name: String(c.name ?? ""), hide: !!c.hide })); gcols.forEach(c => { if (!merged.some(m => m.id === c.id)) merged.push(c); }); if (JSON.stringify(merged) !== JSON.stringify(gcols)){ gcols = merged; try { localStorage.setItem(LS + ".cols", JSON.stringify(gcols)); } catch(e){} if (!document.activeElement?.closest?.("section[data-d]")) render(); } } } else if (gcols.length) saveCols(); }, () => {});
@@ -773,6 +873,9 @@ async function connectDb(){
   db.collection("days").onSnapshot(snap => {
     if (snap.metadata?.fromCache && !dbReady) return;
     const remote = snap.docs.map(s => ({ id: s.id, ...s.data() })).map(x => ({ id: x.id, date: x.date || "", cols: Array.isArray(x.cols) ? x.cols.map(c => ({ ...c })) : [], rows: Array.isArray(x.rows) ? x.rows.map(r => ({ ...r, x: { ...(r.x || {}) } })) : [] }));
+    if (webMode && !canEdit){   // viewers see exactly what is shared, nothing from this browser
+      dbReady = true; dirty.clear(); days = remote; migrate(); dirty.clear(); render(); return;   // this browser's own copy is left untouched
+    }
     if (!dbReady){
       dbReady = true;
       const rid = new Set(remote.map(r => r.id));
@@ -781,7 +884,7 @@ async function connectDb(){
       migrate();
       localOnly.forEach(d => dirty.add(d.id));
       render(); saveLocal(); flush();
-      $("saveNote").textContent = "يُحفظ كل ما تكتبه تلقائياً في حسابك، ويظهر على أي جهاز تفتح منه الصفحة.";
+      $("saveNote").textContent = webMode ? (canEdit ? "يُحفظ كل ما تكتبه في قاعدة البيانات المشتركة، ويراه كل من يفتح الموقع." : "تعرض الصفحة البيانات المشتركة.") : "يُحفظ كل ما تكتبه تلقائياً في حسابك، ويظهر على أي جهاز تفتح منه الصفحة.";
       return;
     }
     const focusSec = document.activeElement?.closest?.("section[data-d]")?.dataset.d;
