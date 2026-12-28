@@ -8,6 +8,8 @@ A single-page web app for logging concrete cube breaking tests: one table per te
 - Columns you add appear in every date table.
 - Each column has an Excel show/hide toggle.
 - The mixing plant list can be edited from the page.
+- Save the current log as a named order, start a new one, and find saved orders on the history page (search, double-click to preview, open to edit, Excel per order).
+- Select several saved orders and compare them: samples are matched by REF + age + type, and the load difference (%) and field mismatches are shown.
 
 ## Deploy on Vercel
 

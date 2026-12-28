@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>سجل كسر عينات الخرسانة</title>
-<meta name="claude:search" content="A concrete cube breaking log: one table per test date listing how many samples were crushed, at 7 or 28 days, their strength class, REF, the batching plant and the customer. Rows and extra columns can be added under each date, and the whole log exports to an Excel workbook. Arabic, right-to-left, white page with deep teal headers, like a lab register.">
+<meta name="claude:search" content="A concrete cube breaking log: one table per test date listing how many samples were crushed, at 7 or 28 days, their strength class, REF, the batching plant and the customer. Rows and extra columns can be added under each date, and the whole log exports to an Excel workbook. Logs are saved as named orders on a history page, where several orders can be previewed and compared side by side, with the load difference in percent. Arabic, right-to-left, white page with deep teal headers, like a lab register.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -80,6 +80,45 @@ td.off{background:repeating-linear-gradient(135deg,transparent 0 8px,light-dark(
 #pList{list-style:none;margin:14px 0 0;padding:0;border-top:1px solid var(--rule)}
 #pList li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 2px;border-bottom:1px solid var(--rule)}
 #pList li.fix{color:var(--mut)}
+.tabs{display:flex;gap:4px;margin-top:16px;padding:0}
+.tabs a{color:#fff;text-decoration:none;padding:10px 16px;border-radius:10px 10px 0 0;font-weight:600;opacity:.8;min-height:44px;display:inline-flex;align-items:center;gap:6px}
+.tabs a[aria-current=page]{background:var(--bg);color:var(--ink);opacity:1}
+.tabs a:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+#hCount{font-size:13px;background:rgba(255,255,255,.2);border-radius:99px;padding:0 8px}
+.tabs a[aria-current=page] #hCount{background:var(--soft)}
+header{padding-bottom:0}
+.order{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-block:14px 4px}
+.order label{font-weight:700;color:var(--teal)}
+#oName.need{border-color:var(--red);box-shadow:0 0 0 2px var(--red)}
+#oName{min-height:44px;border:1px solid var(--rule);border-radius:8px;padding:0 12px;background:var(--fld);width:min(360px,100%);font-weight:600}
+.ostate{font-size:14px;border-radius:99px;padding:3px 12px;border:1px solid var(--rule)}
+.ostate.ok{color:#1d6f42;border-color:#1d6f42}
+.ostate.no{color:var(--red);border-color:var(--red)}
+.ord{border:1px solid var(--rule);border-radius:12px;padding:12px 14px;margin-bottom:12px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 14px;align-items:center;background:var(--card)}
+.ord.sel{border-color:var(--teal);box-shadow:0 0 0 2px var(--teal) inset}
+.ord.cur{background:var(--soft)}
+.ord input[type=checkbox]{width:24px;height:24px;accent-color:var(--teal)}
+.ord h3{margin:0;font-size:18px}
+.ord .meta{font-size:14px;color:var(--mut)}
+.ord .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:end;width:auto}
+.ord .acts button{min-height:40px;padding:0 12px}
+.ord{cursor:default;user-select:none}
+@media(max-width:600px){.ord{grid-template-columns:auto minmax(0,1fr)}.ord .acts{grid-column:1/-1;justify-content:start}}
+.pv{grid-column:1/-1;border-top:1px solid var(--rule);margin-top:8px;padding-top:8px;user-select:text}
+.pvd{margin-bottom:12px}.pvd h4{margin:6px 0;color:var(--teal);font-family:Inter,"IBM Plex Sans Arabic",sans-serif}
+.pv td{padding:6px;font-size:14px}.pv th{font-size:13px;padding:6px}
+#cmp{border:2px solid var(--teal);border-radius:14px;padding:16px;margin-bottom:40px}
+#cmp h2{margin:0 0 4px;font-size:24px}
+.big{display:flex;flex-wrap:wrap;gap:12px 28px;margin:12px 0 16px}
+.big div b{display:block;font:700 34px/1.1 Inter,sans-serif}
+.big div span{font-size:13px;color:var(--mut)}
+.g{color:#1d6f42}.a{color:#a15c00}.r{color:var(--red)}
+td.g,td.a,td.r{font-weight:700}
+#cmp table{margin-bottom:18px}
+#cmp td,#cmp th{padding:8px}
+#cmp td{border-bottom:1px solid var(--rule)}
+.flag{display:inline-block;font-size:12px;border-radius:99px;padding:1px 8px;margin:2px;background:light-dark(#fde8e6,#3a1d1b);color:var(--red)}
+.legend{font-size:13px;color:var(--mut);margin:4px 0 14px}
 #toast{position:fixed;inset-inline:0;bottom:18px;margin:auto;width:max-content;max-width:90vw;background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;opacity:0;transform:translateY(10px);transition:.2s;pointer-events:none;z-index:9}
 #toast.show{opacity:1;transform:none}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
@@ -95,7 +134,18 @@ td.off{background:repeating-linear-gradient(135deg,transparent 0 8px,light-dark(
 <header><div class="wrap">
   <div><h1>سجل كسر عينات الخرسانة</h1><p>Concrete cube breaking log · جدول لكل تاريخ كسر</p></div>
   <div class="stats" id="stats"></div>
-</div></header>
+</div>
+<nav class="wrap tabs" aria-label="الصفحات"><a href="#log" id="tLog">السجل الحالي</a><a href="#history" id="tHist">الطلبات المحفوظة <span id="hCount"></span></a></nav>
+</header>
+<div id="pgLog">
+<div class="order wrap">
+  <label for="oName">الطلب</label>
+  <input id="oName" placeholder="اسم الطلب، مثلاً اسم الزبون أو رقم الطلب" autocomplete="off">
+  <span id="oState" class="ostate"></span>
+  <span class="sp"></span>
+  <button class="pri" id="bSave">حفظ الطلب</button>
+  <button id="bNew">+ طلب جديد</button>
+</div>
 <div class="bar"><div class="wrap">
   <button class="xl" id="bXlsx">تحويل إلى Excel</button>
   <button class="pri" id="bAdd">+ تاريخ جديد</button>
@@ -106,6 +156,17 @@ td.off{background:repeating-linear-gradient(135deg,transparent 0 8px,light-dark(
 </div></div>
 <main class="wrap" id="main"></main>
 <p class="wrap note" id="saveNote">يُحفظ كل ما تكتبه تلقائياً.</p>
+</div>
+<div id="pgHist" hidden>
+<div class="bar"><div class="wrap">
+  <button class="pri" id="bCmp" disabled>قارن المحدد</button>
+  <button id="bSelNone" class="ghost">إلغاء التحديد</button>
+  <span class="sp"></span>
+  <input id="hq" type="search" placeholder="بحث: اسم الطلب، زبون، REF، تاريخ…" aria-label="بحث في الطلبات">
+</div></div>
+<main class="wrap" id="hist"></main>
+<section class="wrap" id="cmp" hidden></section>
+</div>
 <datalist id="dlStr"><option>C20</option><option>C25</option><option>C30</option><option>C35</option><option>C40</option><option>C45</option><option>C50</option></datalist>
 <datalist id="dlCust"></datalist>
 <div id="pd" hidden><div class="pbox" role="dialog" aria-modal="true" aria-labelledby="pdT">
@@ -183,6 +244,7 @@ function touch(dayId){
   if (dayId) dirty.add(dayId);
   clearTimeout(saveTimer); saveTimer = setTimeout(flush, 700);
   window.claude?.hot?.snapshot?.(() => ({ days }));
+  if (typeof orderStateSoon === "function") orderStateSoon();
 }
 async function flush(){
   if (!db || !dbReady) return;
@@ -397,6 +459,7 @@ $("pList").addEventListener("click", e => {
   twoStep(b, "تأكيد الحذف", () => { const i = +b.dataset.i; const n = plants[i]; plants.splice(i, 1); savePlants(); drawPlantList(); render(); toast("حُذف " + n + " من القائمة (الأسطر القديمة تبقى كما هي)"); });
 });
 
+window.__days = () => days; window.__gcols = () => gcols;
 /* ---------- XLSX writer ---------- */
 const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++){ let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
 const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
@@ -420,7 +483,7 @@ const colL = i => { let s = ""; i++; while (i){ const m = (i - 1) % 26; s = Stri
 const serial = s => { const d = parseD(s); return d ? Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(1899, 11, 30)) / 864e5) : null; };
 const xe = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "");
 
-function buildXlsx(){
+function buildXlsx(days = window.__days(), gcols = window.__gcols()){
   const fonts = ['<font><sz val="11"/><color rgb="FF000000"/><name val="Calibri"/><family val="2"/></font>'];
   const fills = ['<fill><patternFill patternType="none"/></fill>', '<fill><patternFill patternType="gray125"/></fill>'];
   const borders = ['<border><left/><right/><top/><bottom/><diagonal/></border>', '<border><left style="thin"><color rgb="FFB7C4C8"/></left><right style="thin"><color rgb="FFB7C4C8"/></right><top style="thin"><color rgb="FFB7C4C8"/></top><bottom style="thin"><color rgb="FFB7C4C8"/></bottom><diagonal/></border>'];
@@ -492,9 +555,7 @@ function buildXlsx(){
   }
 }
 
-$("bXlsx").addEventListener("click", async () => {
-  if (!days.length){ toast("لا توجد بيانات للتصدير بعد"); return; }
-  const blob = buildXlsx(), name = `Concrete_Breaking_Log_${todayStr()}.xlsx`;
+async function saveXlsx(blob, name){
   const dl = window.claude ? await window.claude.use("downloads").catch(() => null) : null;
   if (dl){
     try { await dl.save({ filename: name, data: blob }); toast("تم حفظ ملف Excel"); }
@@ -503,7 +564,176 @@ $("bXlsx").addEventListener("click", async () => {
   }
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); toast("تم إنشاء ملف Excel");
+}
+const fileName = n => "Concrete_Breaking_Log_" + (String(n || "").trim().replace(/[\\/:*?"<>|]+/g, "").replace(/\s+/g, "_").slice(0, 60) || todayStr()) + ".xlsx";
+$("bXlsx").addEventListener("click", () => {
+  if (!days.length){ toast("لا توجد بيانات للتصدير بعد"); return; }
+  saveXlsx(buildXlsx(), fileName(cur.name || todayStr()));
 });
+
+/* ---------- orders: save, new, history, compare ---------- */
+let orders = [];        // [{id,name,savedAt,days,gcols}]
+let cur = { id: uid(), name: "" };
+const selected = new Set();
+const expanded = new Set();
+const clone = x => JSON.parse(JSON.stringify(x));
+const snapOf = (dd, cc) => JSON.stringify({ d: dd.map(d => ({ date: d.date, rows: d.rows })), c: cc.map(c => ({ id: c.id, name: c.name })) });
+function saveOrdersLocal(){ try { localStorage.setItem(LS + ".orders", JSON.stringify(orders)); localStorage.setItem(LS + ".cur", JSON.stringify(cur)); } catch(e){ toast("ذاكرة المتصفح ممتلئة — صدّر طلباتك إلى Excel"); } }
+function putOrderDb(o){ if (db && dbReady) db.doc("orders/" + o.id).set(o).catch(() => {}); }
+function delOrderDb(id){ if (db && dbReady) db.doc("orders/" + id).delete().catch(() => {}); }
+const isUnsaved = () => { const o = orders.find(o => o.id === cur.id); if (!o) return days.some(d => d.rows.length) ; return o.name !== cur.name || snapOf(o.days, o.gcols || []) !== snapOf(days, gcols); };
+function orderState(){
+  const o = orders.find(o => o.id === cur.id), el = $("oState");
+  if (!o && !days.some(d => d.rows.length)){ el.className = "ostate"; el.textContent = "طلب جديد فارغ"; }
+  else if (isUnsaved()){ el.className = "ostate no"; el.textContent = o ? "تعديلات غير محفوظة" : "لم يُحفظ بعد"; }
+  else { el.className = "ostate ok"; el.textContent = "محفوظ ✓ " + new Date(o.savedAt).toLocaleString("ar-SY-u-nu-latn", { dateStyle: "short", timeStyle: "short" }); }
+  $("hCount").textContent = orders.length || "";
+}
+let osT = null; const orderStateSoon = () => { clearTimeout(osT); osT = setTimeout(orderState, 250); };
+$("oName").addEventListener("input", () => { cur.name = $("oName").value; saveOrdersLocal(); orderStateSoon(); });
+
+function saveOrder(){
+  if (!days.some(d => d.rows.length)){ toast("الطلب فارغ — أضف تاريخاً وسطراً أولاً"); return; }
+  if (!cur.name.trim()){ $("oName").focus(); $("oName").classList.add("need"); toast("اكتب اسماً للطلب أولاً"); return; }
+  $("oName").classList.remove("need");
+  let o = orders.find(o => o.id === cur.id);
+  if (!o){ o = { id: cur.id }; orders.unshift(o); }
+  Object.assign(o, { name: cur.name.trim(), savedAt: Date.now(), days: clone(days), gcols: clone(gcols) });
+  saveOrdersLocal(); putOrderDb(o); orderState(); renderHist(); toast("حُفظ الطلب: " + o.name);
+}
+function clearWorkspace(){
+  days.forEach(d => dirty.add(d.id)); days = []; undoStack = []; $("bUndo").disabled = true;
+  cur = { id: uid(), name: "" }; $("oName").value = ""; saveOrdersLocal(); $("q").value = ""; render(); touch(); orderState();
+}
+function openOrder(o){
+  days.forEach(d => dirty.add(d.id));
+  const ids = new Set();
+  days = clone(o.days).map(d => { const nd = { ...d, id: uid(), cols: [] }; ids.add(nd.id); return nd; });
+  ids.forEach(id => dirty.add(id));
+  (o.gcols || []).forEach(c => { if (!gcols.some(g => g.id === c.id)) gcols.push(clone(c)); }); saveCols();
+  // keep the saved copy identical to what is now open, so it reads "saved"
+  o.days = clone(days); saveOrdersLocal();
+  cur = { id: o.id, name: o.name }; $("oName").value = o.name; undoStack = []; $("bUndo").disabled = true;
+  saveOrdersLocal(); render(); touch(); orderState(); location.hash = "#log"; toast("فُتح الطلب: " + o.name);
+}
+$("bSave").addEventListener("click", saveOrder);
+$("bNew").addEventListener("click", e => {
+  if (isUnsaved()) twoStep(e.currentTarget, "غير محفوظ! اضغط مرة أخرى", clearWorkspace);
+  else { clearWorkspace(); toast("طلب جديد"); }
+});
+
+const ordStats = o => {
+  let n = 0, rows = 0; const cust = new Set(), plants = new Set();
+  (o.days || []).forEach(d => d.rows.forEach(r => { rows++; n += parseInt(r.count) || 0; if (String(r.cust || "").trim()) cust.add(r.cust.trim()); if (r.plant) plants.add(r.plant); }));
+  const dates = (o.days || []).map(d => d.date).filter(Boolean).sort();
+  return { n, rows, cust: [...cust], plants: [...plants], dates };
+};
+function previewHTML(o){
+  const cols = gcols.concat((o.gcols || []).filter(c => !gcols.some(g => g.id === c.id)));
+  const used = cols.filter(c => (o.days || []).some(d => d.rows.some(r => String(r.x?.[c.id] ?? "").trim())));
+  const ds = [...(o.days || [])].sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+  if (!ds.length) return `<div class="pv"><p class="note">لا توجد تواريخ في هذا الطلب.</p></div>`;
+  return `<div class="pv">${ds.map(d => { const dt = parseD(d.date); return `<div class="pvd"><h4>DATE ${esc(dmy(d.date))}${dt ? " · " + DAYS_AR[dt.getDay()] : ""} <span class="note">${d.rows.length} سطر</span></h4>
+    <div class="scroll"><table class="stack"><thead><tr><th><span class="lab">#</span></th>${BASECOLS.map(c => `<th><span class="lab">${c.ar}</span></th>`).join("")}${used.map(c => `<th><span class="lab">${esc(c.name)}</span></th>`).join("")}</tr></thead>
+    <tbody>${d.rows.map((r, i) => `<tr><td class="n">${i + 1}</td>${BASECOLS.map(c => `<td>${esc(c.k === "samp" ? dmy(r.samp) : c.k === "age" ? (r.age ? r.age + " يوم" : "") : r[c.k] ?? "")}</td>`).join("")}${used.map(c => `<td>${esc(r.x?.[c.id] ?? "")}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div>`; }).join("")}</div>`;
+}
+function renderHist(){
+  orderState();
+  const q = $("hq").value.trim().toLowerCase();
+  const list = orders.filter(o => !q || JSON.stringify([o.name, ...(o.days || []).map(d => [d.date, dmy(d.date), d.rows.map(r => [r.cust, r.ref, r.plant, r.type])])]).toLowerCase().includes(q));
+  [...selected].forEach(id => { if (!orders.some(o => o.id === id)) selected.delete(id); });
+  $("hist").innerHTML = list.length ? list.map(o => {
+    const s = ordStats(o), range = s.dates.length ? (s.dates.length > 1 ? dmy(s.dates[0]) + " ← " + dmy(s.dates[s.dates.length - 1]) : dmy(s.dates[0])) : "بلا تواريخ";
+    return `<article class="ord${selected.has(o.id) ? " sel" : ""}${o.id === cur.id ? " cur" : ""}" data-o="${esc(o.id)}">
+      <input type="checkbox" data-a="sel" aria-label="تحديد ${esc(o.name)} للمقارنة"${selected.has(o.id) ? " checked" : ""}>
+      <div><h3>${esc(o.name)}${o.id === cur.id ? ' <span class="note">(مفتوح الآن)</span>' : ""}</h3>
+        <div class="meta">حُفظ ${esc(new Date(o.savedAt).toLocaleString("ar-SY-u-nu-latn", { dateStyle: "medium", timeStyle: "short" }))} · ${range} · ${s.rows} سطر · ${s.n} عينة${s.cust.length ? " · " + esc(s.cust.slice(0, 3).join("، ")) : ""}${s.plants.length ? " · " + esc(s.plants.join("، ")) : ""}</div></div>
+      <div class="acts"><button data-a="view" aria-expanded="${expanded.has(o.id)}">${expanded.has(o.id) ? "إخفاء البيانات" : "عرض البيانات"}</button><button data-a="open">فتح للتعديل</button><button data-a="xl">Excel</button><button data-a="del" class="ghost del">حذف</button></div>
+      ${expanded.has(o.id) ? previewHTML(o) : ""}
+    </article>`; }).join("") : `<div class="empty"><h2>${orders.length ? "لا نتائج" : "لا توجد طلبات محفوظة بعد"}</h2>${orders.length ? "" : "في صفحة «السجل الحالي» اضغط «حفظ الطلب» ليظهر هنا."}</div>`;
+  $("bCmp").disabled = selected.size < 2;
+  $("bCmp").textContent = "قارن المحدد" + (selected.size ? ` (${selected.size})` : "");
+}
+$("hq").addEventListener("input", renderHist);
+$("hist").addEventListener("dblclick", e => {
+  if (e.target.closest("button,input,.pv")) return;
+  const art = e.target.closest("article[data-o]"); if (!art) return;
+  const id = art.dataset.o; expanded.has(id) ? expanded.delete(id) : expanded.add(id); getSelection()?.removeAllRanges?.(); renderHist();
+});
+$("bSelNone").addEventListener("click", () => { selected.clear(); renderHist(); });
+$("hist").addEventListener("click", e => {
+  const art = e.target.closest("article[data-o]"); if (!art) return;
+  const o = orders.find(o => o.id === art.dataset.o); if (!o) return;
+  const b = e.target.closest("[data-a]"), a = b?.dataset.a;
+  if (a === "view"){ expanded.has(o.id) ? expanded.delete(o.id) : expanded.add(o.id); renderHist(); document.querySelector(`article[data-o="${CSS.escape(o.id)}"] [data-a=view]`)?.focus(); return; }
+  if (a === "sel"){ b.checked ? selected.add(o.id) : selected.delete(o.id); art.classList.toggle("sel", b.checked); $("bCmp").disabled = selected.size < 2; $("bCmp").textContent = "قارن المحدد" + (selected.size ? ` (${selected.size})` : ""); }
+  else if (a === "xl") saveXlsx(buildXlsx(o.days, o.gcols || []), fileName(o.name));
+  else if (a === "open"){ if (o.id !== cur.id && isUnsaved()) twoStep(b, "الطلب الحالي غير محفوظ! اضغط مرة أخرى", () => openOrder(o)); else openOrder(o); }
+  else if (a === "del") twoStep(b, "تأكيد الحذف", () => { orders = orders.filter(x => x !== o); selected.delete(o.id); saveOrdersLocal(); delOrderDb(o.id); renderHist(); toast("حُذف الطلب: " + o.name); });
+});
+
+/* compare: match samples across orders by REF + age + type, compare Load and the other fields */
+const normKey = r => [String(r.ref || "").trim().toLowerCase(), +r.age || "", String(r.type || "").toLowerCase()].join("|");
+const numv = v => { const x = parseFloat(String(v ?? "").replace(",", ".")); return isFinite(x) ? x : null; };
+const spread = vals => { const v = vals.filter(x => x != null); if (v.length < 2) return null; const m = v.reduce((a, b) => a + b, 0) / v.length; return m ? (Math.max(...v) - Math.min(...v)) / Math.abs(m) * 100 : 0; };
+const cls = p => p == null ? "" : p <= 2 ? "g" : p <= 5 ? "a" : "r";
+const pct = p => p == null ? "—" : p.toFixed(p < 10 ? 1 : 0) + "%";
+const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+function compare(){
+  const os = orders.filter(o => selected.has(o.id)); if (os.length < 2) return;
+  const groups = new Map();   // key -> [ [rows of order0], [rows of order1], ... ]
+  os.forEach((o, i) => (o.days || []).forEach(d => d.rows.forEach(r => { const k = normKey(r); if (k === "||") return; if (!groups.has(k)) groups.set(k, os.map(() => [])); groups.get(k)[i].push({ ...r, test: d.date }); })));
+  const FIELDS = [["plant", "المجبل"], ["str", "القوة"], ["cust", "الزبون"], ["samp", "تاريخ أخذ العينة"], ["count", "عدد العينات"]];
+  const matched = [], single = [];
+  for (const [k, per] of groups){
+    const present = per.filter(x => x.length).length;
+    const loads = per.map(x => avg(x.map(r => numv(r.load)).filter(v => v != null)));
+    const flags = FIELDS.filter(([f]) => new Set(per.filter(x => x.length).map(x => String(x[0][f] ?? "").trim().toLowerCase()).filter(Boolean)).size > 1).map(([, l]) => l);   // empty cells are not counted as a difference
+    const any = per.find(x => x.length)[0];
+    (present >= 2 ? matched : single).push({ k, per, loads, sp: present >= 2 ? spread(loads) : null, flags, ref: any.ref, age: any.age, type: any.type });
+  }
+  const sps = matched.map(m => m.sp).filter(v => v != null), overall = avg(sps);
+  const nFlags = matched.reduce((a, m) => a + m.flags.length, 0);
+  const sumRows = [
+    ["عدد الأسطر", o => ordStats(o).rows, false], ["عدد العينات", o => ordStats(o).n, false],
+    ["متوسط الحمولة (kN)", o => avg((o.days || []).flatMap(d => d.rows.map(r => numv(r.load))).filter(v => v != null)), true],
+    ["متوسط الحمولة 7 أيام", o => avg((o.days || []).flatMap(d => d.rows.filter(r => +r.age === 7).map(r => numv(r.load))).filter(v => v != null)), true],
+    ["متوسط الحمولة 28 يوم", o => avg((o.days || []).flatMap(d => d.rows.filter(r => +r.age === 28).map(r => numv(r.load))).filter(v => v != null)), true],
+  ];
+  const f1 = v => v == null ? "—" : Number.isInteger(v) ? v : v.toFixed(1);
+  const head = `<tr><th>البند</th>${os.map(o => `<th>${esc(o.name)}</th>`).join("")}<th>الفرق %</th></tr>`;
+  const sumHTML = sumRows.map(([l, fn, isPct]) => { const v = os.map(fn), p = isPct ? spread(v) : null; return `<tr><td>${l}</td>${v.map(x => `<td>${f1(x)}</td>`).join("")}<td class="${cls(p)}">${isPct ? pct(p) : ""}</td></tr>`; }).join("");
+  matched.sort((a, b) => (b.sp ?? -1) - (a.sp ?? -1) || b.flags.length - a.flags.length);
+  const mHead = `<tr><th>REF</th><th>العمر</th><th>النوع</th>${os.map(o => `<th>الحمولة · ${esc(o.name)}</th>`).join("")}<th>الفرق %</th><th>اختلاف في</th></tr>`;
+  const mHTML = matched.map(m => `<tr><td>${esc(m.ref)}</td><td>${esc(m.age)} يوم</td><td>${esc(m.type || "—")}</td>${m.loads.map(v => `<td>${f1(v)}</td>`).join("")}<td class="${cls(m.sp)}">${pct(m.sp)}</td><td>${m.flags.map(f => `<span class="flag">${f}</span>`).join("") || '<span class="note">لا شيء</span>'}</td></tr>`).join("");
+  const sHTML = single.map(m => `<tr><td>${esc(m.ref)}</td><td>${esc(m.age)} يوم</td><td>${esc(m.type || "—")}</td><td>${esc(os[m.per.findIndex(x => x.length)].name)}</td></tr>`).join("");
+  $("cmp").hidden = false;
+  $("cmp").innerHTML = `<div class="prow" style="justify-content:space-between;align-items:center;margin:0"><h2>مقارنة ${os.length} طلبات</h2><button id="cmpX">إغلاق المقارنة</button></div>
+    <p class="note">تُطابَق العينات بين الطلبات حسب REF + العمر + النوع، ثم تُقارن الحمولة. الفرق % = (الأعلى − الأدنى) ÷ المتوسط. الهدف أن يقترب من 0%.</p>
+    <div class="big">
+      <div><b class="${cls(overall)}">${pct(overall)}</b><span>متوسط الفرق في الحمولة</span></div>
+      <div><b>${matched.length}</b><span>عينة مطابقة بين الطلبات</span></div>
+      <div><b class="${nFlags ? "r" : "g"}">${nFlags}</b><span>اختلاف في البيانات (مجبل، قوة، زبون…)</span></div>
+      <div><b class="${single.length ? "a" : "g"}">${single.length}</b><span>عينة موجودة في طلب واحد فقط</span></div>
+    </div>
+    <p class="legend"><span class="g">● حتى 2%</span> · <span class="a">● 2–5%</span> · <span class="r">● أكثر من 5%</span></p>
+    <h3>ملخص</h3><div class="scroll"><table>${head}${sumHTML}</table></div>
+    <h3>العينات المطابقة (الأكبر فرقاً أولاً)</h3>${matched.length ? `<div class="scroll"><table>${mHead}${mHTML}</table></div>` : '<p class="note">لا توجد عينات بنفس REF والعمر والنوع في أكثر من طلب.</p>'}
+    ${!sps.length && matched.length ? '<p class="note">املأ عمود «الحمولة» لتُحسب نسبة الفرق.</p>' : ""}
+    ${single.length ? `<h3>موجودة في طلب واحد فقط</h3><p class="note">قد تكون سطراً ناقصاً أو REF مكتوباً بشكل مختلف.</p><div class="scroll"><table><tr><th>REF</th><th>العمر</th><th>النوع</th><th>الطلب</th></tr>${sHTML}</table></div>` : ""}`;
+  $("cmpX").addEventListener("click", () => { $("cmp").hidden = true; $("bCmp").focus(); });
+  $("cmp").scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
+}
+$("bCmp").addEventListener("click", compare);
+
+function route(){
+  const h = location.hash === "#history" ? "history" : "log";
+  $("pgLog").hidden = h !== "log"; $("pgHist").hidden = h !== "history";
+  $("tLog").toggleAttribute("aria-current", h === "log"); $("tHist").toggleAttribute("aria-current", h === "history");
+  if (h === "log") $("tLog").setAttribute("aria-current", "page"); else $("tHist").setAttribute("aria-current", "page");
+  if (h === "history") renderHist(); else orderState();
+}
+addEventListener("hashchange", route);
 
 /* ---------- boot ---------- */
 function start(hot){
@@ -511,14 +741,27 @@ function start(hot){
   try { hidden = JSON.parse(localStorage.getItem(LS + ".hidden") || "{}") || {}; } catch(e){ hidden = {}; }
   try { const gc = JSON.parse(localStorage.getItem(LS + ".cols") || "null"); if (Array.isArray(gc)) gcols = gc.filter(c => c && typeof c.id === "string").map(c => ({ id: c.id, name: String(c.name ?? ""), hide: !!c.hide })); } catch(e){}
   migrate();
+  try { const o = JSON.parse(localStorage.getItem(LS + ".orders") || "[]"); if (Array.isArray(o)) orders = o.filter(x => x && x.id && Array.isArray(x.days)); } catch(e){}
+  try { const c = JSON.parse(localStorage.getItem(LS + ".cur") || "null"); if (c && c.id) cur = { id: String(c.id), name: String(c.name || "") }; } catch(e){}
+  $("oName").value = cur.name;
   try { const pl = JSON.parse(localStorage.getItem(LS + ".plants") || "null"); if (Array.isArray(pl)) plants = pl.filter(x => typeof x === "string"); } catch(e){}
-  render();
+  render(); route();
   connectDb();
 }
 async function connectDb(){
   if (!window.claude) return;
   db = await window.claude.use("db").catch(() => null);
   if (!db){ $("saveNote").textContent = "يُحفظ ما تكتبه على هذا الجهاز فقط."; return; }
+  let ordersReady = false;
+  db.collection("orders").onSnapshot(snap => {
+    if (snap.metadata?.fromCache) return;
+    const remote = snap.docs.map(s => ({ ...s.data(), id: s.id })).filter(o => Array.isArray(o.days));
+    const byId = new Map(orders.map(o => [o.id, o]));
+    if (!ordersReady){ ordersReady = true; const rid = new Set(remote.map(o => o.id)); orders.filter(o => !rid.has(o.id)).forEach(putOrderDb); }
+    for (const r of remote){ const l = byId.get(r.id); if (!l || (r.savedAt || 0) > (l.savedAt || 0)) byId.set(r.id, r); }
+    orders = [...byId.values()].sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+    saveOrdersLocal(); if (!$("pgHist").hidden) renderHist(); else orderState();
+  }, () => {});
   db.doc("meta/cols").onSnapshot(s => { if (s.metadata?.fromCache) return; if (s.exists){ const l = s.data().list; if (Array.isArray(l)){ const merged = l.map(c => ({ id: String(c.id), name: String(c.name ?? ""), hide: !!c.hide })); gcols.forEach(c => { if (!merged.some(m => m.id === c.id)) merged.push(c); }); if (JSON.stringify(merged) !== JSON.stringify(gcols)){ gcols = merged; try { localStorage.setItem(LS + ".cols", JSON.stringify(gcols)); } catch(e){} if (!document.activeElement?.closest?.("section[data-d]")) render(); } } } else if (gcols.length) saveCols(); }, () => {});
   db.doc("meta/plants").onSnapshot(s => { if (s.metadata?.fromCache) return; if (s.exists){ const l = s.data().list; if (Array.isArray(l) && JSON.stringify(l) !== JSON.stringify(plants)){ plants = l.filter(x => typeof x === "string"); try { localStorage.setItem(LS + ".plants", JSON.stringify(plants)); } catch(e){} if (!$("pd").hidden) drawPlantList(); if (!document.activeElement?.closest?.("section[data-d]")) render(); } } else if (JSON.stringify(plants) !== JSON.stringify(DEFAULT_PLANTS)) savePlants(); }, () => {});
   db.doc("meta/settings").onSnapshot(s => { if (s.metadata?.fromCache) return; if (s.exists){ const h = s.data().hidden; if (h && typeof h === "object" && JSON.stringify(h) !== JSON.stringify(hidden)){ hidden = { ...h }; try { localStorage.setItem(LS + ".hidden", JSON.stringify(hidden)); } catch(e){} if (!document.activeElement?.closest?.("section[data-d]")) render(); } } else if (Object.keys(hidden).length) saveHidden(); }, () => {});
